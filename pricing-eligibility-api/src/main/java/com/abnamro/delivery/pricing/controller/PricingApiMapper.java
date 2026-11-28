@@ -11,7 +11,7 @@ import com.abnamro.delivery.pricing.domain.Shipment;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
@@ -24,6 +24,8 @@ import org.mapstruct.ReportingPolicy;
  */
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING, unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface PricingApiMapper {
+
+    ZoneId AMSTERDAM = ZoneId.of("Europe/Amsterdam");
 
     @Mapping(target = "origin", source = "originPostalCode")
     @Mapping(target = "destination", source = "destinationPostalCode")
@@ -57,7 +59,8 @@ public interface PricingApiMapper {
         return money.amount();
     }
 
-    default OffsetDateTime toUtc(Instant instant) {
-        return OffsetDateTime.ofInstant(instant, ZoneOffset.UTC);
+    /** Evaluated in UTC; returned with the Europe/Amsterdam offset, as in the assignment's examples. */
+    default OffsetDateTime toAmsterdamTime(Instant instant) {
+        return instant.atZone(AMSTERDAM).toOffsetDateTime();
     }
 }
