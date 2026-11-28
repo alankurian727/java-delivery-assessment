@@ -1,7 +1,5 @@
 # Deployment improvements
 
-## Before deploying
-
 ### Secrets
 
 - Remove the hardcoded `delivery-dev` fallback from Compose for anything beyond a developer machine.
