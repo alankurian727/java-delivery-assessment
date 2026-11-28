@@ -49,7 +49,7 @@ class PricingApiIT {
         JsonNode body = json(response);
         assertThat(body.get("requestId").asText()).isEqualTo(REQUEST_ID);
         assertThat(body.get("eligible").asBoolean()).isTrue();
-        assertThat(body.get("evaluatedAt").asText()).endsWith("Z");
+        assertThat(body.get("evaluatedAt").asText()).matches(".*[+]0[12]:00"); // Amsterdam: +01:00 winter, +02:00 summer
         assertThat(body.has("rejectionCode")).isFalse();
     }
 

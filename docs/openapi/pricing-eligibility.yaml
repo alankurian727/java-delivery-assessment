@@ -56,14 +56,14 @@ paths:
                       amount: 1
                     - type: URBAN_AREA_SURCHARGE
                       amount: 1
-                    evaluatedAt: '2026-11-25T08:29:59Z'
+                    evaluatedAt: '2026-11-25T09:29:59+01:00'
                 rejected:
                   value:
                     requestId: 7cb82db3-fe9a-49e1-a0f9-fdeae2455869
                     eligible: false
                     rejectionCode: WEIGHT_LIMIT_EXCEEDED
                     message: Parcel exceeds the supported weight.
-                    evaluatedAt: '2026-11-25T08:29:59Z'
+                    evaluatedAt: '2026-11-25T09:29:59+01:00'
         '400':
           description: Invalid evaluation request
           content:
