@@ -14,7 +14,7 @@ Each service's `pom.xml` runs `openapi-generator-maven-plugin` against this fold
 - Pricing generates its server interface (`PricingApi`) and models from `pricing-eligibility.yaml`.
 - Delivery Order generates its server interface (`DeliveryOrdersApi`) and models from `delivery-order.yaml`, and its Pricing client models from the same `pricing-eligibility.yaml`. A Pricing contract change therefore regenerates the client in the same build, so a mismatch fails at compile time.
 - Controllers implement the generated interfaces. The interfaces have no default methods, so every operation must be implemented.
-- Each service packages only its own contract and serves it at `/openapi/<contract>.yaml`; Swagger UI (`/swagger-ui/index.html`) shows that contract, not a spec derived from the code.
+- Each service packages only its own contract and serves it at `/openapi/<contract>.yaml`; Swagger UI (`/swagger-ui/index.html`) shows that contract, not a spec derived from the code. The `prod` profile turns Swagger UI off.
 - Docker images are built from the repository root so the build can read this folder: `docker build -f delivery-order-api/Dockerfile .`
 
 ## Contract decisions

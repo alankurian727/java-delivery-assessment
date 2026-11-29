@@ -75,11 +75,11 @@ sequenceDiagram
 flowchart TD
     A["POST /delivery-orders"] --> B{"Request valid?<br/>key, fields, postcode, weight"}
     B -- no --> R400["400 VALIDATION_FAILED"]
-    B -- yes --> C{"Key already has<br/>an outcome?"}
-    C -- "yes, different request" --> R409["409 IDEMPOTENCY_CONFLICT"]
-    C -- "yes, CONFIRMED" --> R201a["201 same order<br/>no Pricing call"]
-    C -- "yes, REJECTED" --> R422a["422 same rejection code<br/>no Pricing call"]
-    C -- no --> D{"Sender and<br/>recipient in NL?"}
+    B -- yes --> C{"Key already bound?"}
+    C -- "yes, to a different request<br/>decided or not" --> R409["409 IDEMPOTENCY_CONFLICT"]
+    C -- "yes, same request,<br/>decided CONFIRMED" --> R201a["201 same order<br/>no Pricing call"]
+    C -- "yes, same request,<br/>decided REJECTED" --> R422a["422 same rejection code<br/>no Pricing call"]
+    C -- "no: bound now<br/>or: same request, not decided yet" --> D{"Sender and<br/>recipient in NL?"}
     D -- no --> E["record REJECTED"] --> R422b["422 UNSUPPORTED_COUNTRY"]
     D -- yes --> F["Call Pricing"]
     F -- "eligible, valid EUR total" --> G["save order + CONFIRMED record<br/>in one transaction"]

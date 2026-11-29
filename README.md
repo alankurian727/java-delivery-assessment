@@ -118,6 +118,9 @@ Delivery Order's database tests start PostgreSQL with Testcontainers, so **Docke
 
 ## Example requests
 
+Each service's `sample-requests/` folder has `curl` commands for every scenario, each with its expected result, and a
+`.http` file with the same main scenarios for IntelliJ IDEA, VS Code or any other `.http` client.
+
 ### Delivery Order
 
 [`delivery-order-api/sample-requests/`](delivery-order-api/sample-requests/)
