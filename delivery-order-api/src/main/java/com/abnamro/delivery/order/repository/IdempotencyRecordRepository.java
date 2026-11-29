@@ -14,11 +14,14 @@ public interface IdempotencyRecordRepository extends JpaRepository<IdempotencyRe
      * primary key decides, also between concurrent requests on different instances.
      */
     @Modifying
-    @Query(value = """
+    @Query(
+            value =
+                    """
             INSERT INTO idempotency_record (idempotency_key, request_fingerprint, created_at)
             VALUES (:key, :fingerprint, :now)
             ON CONFLICT (idempotency_key) DO NOTHING
-            """, nativeQuery = true)
+            """,
+            nativeQuery = true)
     int bindIfAbsent(@Param("key") String key, @Param("fingerprint") String fingerprint, @Param("now") Instant now);
 
     /**
@@ -26,11 +29,14 @@ public interface IdempotencyRecordRepository extends JpaRepository<IdempotencyRe
      * key waits for the first to commit; PostgreSQL then re-checks {@code outcome IS NULL}, so only one request decides.
      */
     @Modifying
-    @Query(value = """
+    @Query(
+            value =
+                    """
             UPDATE idempotency_record
                SET outcome = :outcome, rejection_code = :rejectionCode, order_id = :orderId
              WHERE idempotency_key = :key AND outcome IS NULL
-            """, nativeQuery = true)
+            """,
+            nativeQuery = true)
     int recordOutcome(
             @Param("key") String key,
             @Param("outcome") String outcome,

@@ -93,9 +93,12 @@ class PricingApiIT {
 
     @Test
     void rejectsFractionalWeight() throws Exception {
-        ResponseEntity<String> response = post("""
+        ResponseEntity<String> response = post(
+                """
                 {"requestId":"%s","originPostalCode":"1012AB","destinationPostalCode":"5611EM",
-                 "weightInGrams":2750.5,"deliveryType":"NEXT_DAY"}""".formatted(REQUEST_ID), new HttpHeaders());
+                 "weightInGrams":2750.5,"deliveryType":"NEXT_DAY"}"""
+                        .formatted(REQUEST_ID),
+                new HttpHeaders());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(json(response).get("code").asText()).isEqualTo("VALIDATION_FAILED");
@@ -103,8 +106,10 @@ class PricingApiIT {
 
     @Test
     void rejectsMissingField() throws Exception {
-        String body = """
-                {"requestId":"%s","originPostalCode":"1012AB","weightInGrams":2750,"deliveryType":"NEXT_DAY"}""".formatted(REQUEST_ID);
+        String body =
+                """
+                {"requestId":"%s","originPostalCode":"1012AB","weightInGrams":2750,"deliveryType":"NEXT_DAY"}"""
+                        .formatted(REQUEST_ID);
 
         ResponseEntity<String> response = post(body, new HttpHeaders());
 
@@ -196,6 +201,7 @@ class PricingApiIT {
     private static String request(String origin, String destination, long weight, String deliveryType) {
         return """
                 {"requestId":"%s","originPostalCode":"%s","destinationPostalCode":"%s",
-                 "weightInGrams":%d,"deliveryType":"%s"}""".formatted(REQUEST_ID, origin, destination, weight, deliveryType);
+                 "weightInGrams":%d,"deliveryType":"%s"}"""
+                .formatted(REQUEST_ID, origin, destination, weight, deliveryType);
     }
 }

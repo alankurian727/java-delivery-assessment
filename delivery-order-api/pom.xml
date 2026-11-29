@@ -25,7 +25,6 @@
         <wiremock.version>3.13.2</wiremock.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <spotless.version>2.44.4</spotless.version>
-        <palantir-java-format.version>2.90.0</palantir-java-format.version>
         <jacoco.version>0.8.12</jacoco.version>
     </properties>
 
@@ -243,10 +242,7 @@
                 <configuration>
                     <java>
                         <!-- src/main and src/test only; generated code in target/ is not checked. -->
-                        <!-- Pinned: the plugin's default version fails on JDK 24 and newer. -->
-                        <palantirJavaFormat>
-                            <version>${palantir-java-format.version}</version>
-                        </palantirJavaFormat>
+                        <palantirJavaFormat/>
                         <removeUnusedImports/>
                     </java>
                 </configuration>

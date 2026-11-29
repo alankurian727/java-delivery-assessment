@@ -112,10 +112,12 @@ class DeliveryOrderApiIT extends IntegrationTest {
 
     @Test
     void returnsTheSameBusinessRejectionAgainWithoutCreatingAnOrder() throws Exception {
-        pricingAnswers(okJson("""
+        pricingAnswers(okJson(
+                        """
                 {"requestId":"{{jsonPath request.body '$.requestId'}}","eligible":false,
                  "rejectionCode":"WEIGHT_LIMIT_EXCEEDED","message":"Too heavy","evaluatedAt":"2026-11-25T08:30:00Z"}
-                """).withTransformers("response-template"));
+                """)
+                .withTransformers("response-template"));
 
         ResponseEntity<String> rejected = create("key-1", requestJson("1012AB", 25000, "NL"));
         ResponseEntity<String> repeated = create("key-1", requestJson("1012AB", 25000, "NL"));
@@ -311,11 +313,14 @@ class DeliveryOrderApiIT extends IntegrationTest {
 
     /** Echoes the requestId Delivery Order sent, as the real Pricing does. */
     private static ResponseDefinitionBuilder eligible(String amount) {
-        return okJson("""
+        return okJson(
+                        """
                 {"requestId":"{{jsonPath request.body '$.requestId'}}","eligible":true,
                  "price":{"amount":%s,"currency":"EUR"},"priceComponents":[{"type":"BASE_PRICE","amount":%s}],
                  "evaluatedAt":"2026-11-25T08:30:00Z"}
-                """.formatted(amount, amount)).withTransformers("response-template");
+                """
+                                .formatted(amount, amount))
+                .withTransformers("response-template");
     }
 
     private static void pricingAnswers(ResponseDefinitionBuilder response) {
