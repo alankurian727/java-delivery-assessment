@@ -10,44 +10,46 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Read model of an idempotency record. It is written by the bind insert and the outcome update in the repository. */
+/**
+ * Read model of an idempotency record. It is written by the bind insert and the outcome update in
+ * the repository.
+ */
 @Entity
 @Table(name = "idempotency_record")
 public class IdempotencyRecordEntity {
 
-    @Id
-    private String idempotencyKey;
+  @Id private String idempotencyKey;
 
-    @Column(nullable = false)
-    private String requestFingerprint;
+  @Column(nullable = false)
+  private String requestFingerprint;
 
-    @Enumerated(EnumType.STRING)
-    private IdempotencyOutcome outcome;    // null until the request is decided
+  @Enumerated(EnumType.STRING)
+  private IdempotencyOutcome outcome; // null until the request is decided
 
-    private String rejectionCode;
+  private String rejectionCode;
 
-    private UUID orderId;
+  private UUID orderId;
 
-    @Column(nullable = false)
-    private Instant createdAt;
+  @Column(nullable = false)
+  private Instant createdAt;
 
-    protected IdempotencyRecordEntity() {
-        // for JPA
-    }
+  protected IdempotencyRecordEntity() {
+    // for JPA
+  }
 
-    public String getRequestFingerprint() {
-        return requestFingerprint;
-    }
+  public String getRequestFingerprint() {
+    return requestFingerprint;
+  }
 
-    public IdempotencyOutcome getOutcome() {
-        return outcome;
-    }
+  public IdempotencyOutcome getOutcome() {
+    return outcome;
+  }
 
-    public String getRejectionCode() {
-        return rejectionCode;
-    }
+  public String getRejectionCode() {
+    return rejectionCode;
+  }
 
-    public UUID getOrderId() {
-        return orderId;
-    }
+  public UUID getOrderId() {
+    return orderId;
+  }
 }

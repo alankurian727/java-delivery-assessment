@@ -15,18 +15,21 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class WeightSurchargeRuleTest {
 
-    private final WeightSurchargeRule rule = new WeightSurchargeRule(tariff());
+  private final WeightSurchargeRule rule = new WeightSurchargeRule(tariff());
 
-    @ParameterizedTest
-    @ValueSource(longs = {1, 2000})
-    void addsNoComponentUpTo2000Grams(long weight) {
-        assertThat(rule.calculate(shipment("5611EM", "3011AB", weight, DeliveryType.STANDARD))).isEmpty();
-    }
+  @ParameterizedTest
+  @ValueSource(longs = {1, 2000})
+  void addsNoComponentUpTo2000Grams(long weight) {
+    assertThat(rule.calculate(shipment("5611EM", "3011AB", weight, DeliveryType.STANDARD)))
+        .isEmpty();
+  }
 
-    @ParameterizedTest
-    @CsvSource({"2001,1.00", "5000,1.00", "5001,2.50", "10000,2.50", "10001,5.00", "20000,5.00"})
-    void appliesSurchargeForWeightBand(long weight, String expected) {
-        assertThat(rule.calculate(shipment("5611EM", "3011AB", weight, DeliveryType.STANDARD)))
-                .contains(new PriceComponent(PriceComponentType.WEIGHT_SURCHARGE, new Money(new BigDecimal(expected))));
-    }
+  @ParameterizedTest
+  @CsvSource({"2001,1.00", "5000,1.00", "5001,2.50", "10000,2.50", "10001,5.00", "20000,5.00"})
+  void appliesSurchargeForWeightBand(long weight, String expected) {
+    assertThat(rule.calculate(shipment("5611EM", "3011AB", weight, DeliveryType.STANDARD)))
+        .contains(
+            new PriceComponent(
+                PriceComponentType.WEIGHT_SURCHARGE, new Money(new BigDecimal(expected))));
+  }
 }
