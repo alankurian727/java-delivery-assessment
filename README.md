@@ -18,22 +18,6 @@ when it is eligible.
   [production authentication and authorisation](docs/improvements/authentication.md), and
   [idempotency record retention](docs/improvements/idempotency-record-retention.md).
 
-## How Delivery Order behaves
-
-| Situation | Response |
-| --- | --- |
-| Eligible delivery | `201 Created` with the order and a `Location` header; the confirmed price is stored |
-| Same request again with the same `Idempotency-Key` | `201` with the same order; Pricing is not called again |
-| Same key with a different request | `409 IDEMPOTENCY_CONFLICT` |
-| Not eligible (weight above 20 kg, same-day between postcode areas, country other than NL) | `422` with the rejection code; no order is created; repeating the request returns the same `422` |
-| Invalid input or missing `Idempotency-Key` | `400 VALIDATION_FAILED` |
-| Pricing slow, failing or returning an invalid answer | `503 PRICING_UNAVAILABLE` with `Retry-After: 5`; no order is created and the key stays bound to this request, so retry the same request with the same key |
-| `GET` an order | The stored order and price, without calling Pricing; unknown ID gives `404 ORDER_NOT_FOUND` |
-
-Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details with a `code` and a `correlationId`.
-Concurrent requests with the same key create exactly one order. Calls to Pricing use a 500 ms connect and 2 s read
-timeout, at most one retry for connection failures and 502/503/504, and a circuit breaker.
-
 ## Run with Docker Compose
 
 With Docker running, start the stack from the repository root and check both APIs.
@@ -65,88 +49,6 @@ Compose creates PostgreSQL with the database `delivery`, the user `delivery` and
   [Build and run with Maven](#build-and-run-with-maven)). Production reads it from a secret manager (see
   [deployment improvements](docs/improvements/deployment.md)).
 
-## Example requests
-
-### Delivery Order
-
-[`delivery-order-api/sample-requests/`](delivery-order-api/sample-requests/) has `curl` commands for every scenario,
-each with its expected result.
-
-With the stack running, create an order (expect HTTP 201 with `"status":"CONFIRMED"`, a price of 8.95 and a
-`Location` header):
-
-```sh
-curl -si http://localhost:8080/api/v1/delivery-orders \
-  -H 'Content-Type: application/json' \
-  -H 'Idempotency-Key: 8fc11c85-630d-4044-a620-cc862b8e19d5' \
-  -d '{"customerReference":"CUSTOMER-ORDER-2026-001","sender":{"name":"Test Sender","postalCode":"1012AB","countryCode":"NL"},"recipient":{"name":"Test Recipient","postalCode":"5611EM","countryCode":"NL"},"parcel":{"weightInGrams":2750},"deliveryType":"NEXT_DAY"}'
-```
-
-- Run the same command again: the same order is returned.
-- Change `weightInGrams` but keep the key: HTTP 409 `IDEMPOTENCY_CONFLICT`.
-- Use a new key and `"weightInGrams":25000`: HTTP 422 `WEIGHT_LIMIT_EXCEEDED`.
-- Use a new key and `"countryCode":"BE"` for the recipient: HTTP 422 `UNSUPPORTED_COUNTRY`.
-- Stop Pricing (`docker compose stop pricing-eligibility-api`) and use a new key: HTTP 503 `PRICING_UNAVAILABLE`.
-  Start it again and repeat the same request: HTTP 201.
-
-Retrieve the order with the ID from the `Location` header:
-
-```sh
-curl -s http://localhost:8080/api/v1/delivery-orders/<orderId>
-```
-
-### HTTP request files
-
-Each service has a `.http` file in its `sample-requests/` folder:
-[`delivery-order-api.http`](delivery-order-api/sample-requests/delivery-order-api.http) and
-[`pricing-eligibility-api.http`](pricing-eligibility-api/sample-requests/pricing-eligibility-api.http). They cover
-successful orders, idempotency, business rejections and invalid requests, each request with an `# Expected:` comment,
-and run in IntelliJ IDEA, VS Code (REST Client or httpyac) or any other `.http` client.
-
-- The base URL is set at the top of each file (`@baseUrl`).
-- In the Delivery Order file, run "Create order" first, then paste its `orderId` into `@orderId` at the top to run
-  "Get order".
-- The `Idempotency-Key` values are fixed examples: sending a request again returns the same result. To create a new
-  order, change the key.
-
-### Pricing & Eligibility
-
-These `curl` commands call the Pricing & Eligibility API directly.
-[`pricing-eligibility-api/sample-requests/`](pricing-eligibility-api/sample-requests/) has
-`curl` commands for every scenario, each with its expected result.
-
-Eligible delivery, the assignment's example (expect HTTP 200 and a price of 8.95):
-
-```sh
-curl -s http://localhost:8081/api/v1/pricing/evaluations \
-  -H 'Content-Type: application/json' \
-  -H 'X-Correlation-ID: example-1' \
-  -d '{"requestId":"7cb82db3-fe9a-49e1-a0f9-fdeae2455869","originPostalCode":"1012 AB","destinationPostalCode":"5611EM","weightInGrams":2750,"deliveryType":"NEXT_DAY"}'
-```
-
-Business rejection (expect HTTP 200 with `"eligible":false` and `WEIGHT_LIMIT_EXCEEDED`):
-
-```sh
-curl -s http://localhost:8081/api/v1/pricing/evaluations \
-  -H 'Content-Type: application/json' \
-  -d '{"requestId":"7cb82db3-fe9a-49e1-a0f9-fdeae2455869","originPostalCode":"5611EM","destinationPostalCode":"3011AB","weightInGrams":20001,"deliveryType":"STANDARD"}'
-```
-
-Same-day delivery between different areas (expect HTTP 200 with `SAME_DAY_NOT_SUPPORTED`):
-
-```sh
-curl -s http://localhost:8081/api/v1/pricing/evaluations \
-  -H 'Content-Type: application/json' \
-  -d '{"requestId":"7cb82db3-fe9a-49e1-a0f9-fdeae2455869","originPostalCode":"5611EM","destinationPostalCode":"1012AB","weightInGrams":100,"deliveryType":"SAME_DAY"}'
-```
-
-Invalid request (expect HTTP 400 Problem Details with `VALIDATION_FAILED`):
-
-```sh
-curl -s http://localhost:8081/api/v1/pricing/evaluations \
-  -H 'Content-Type: application/json' \
-  -d '{"requestId":"7cb82db3-fe9a-49e1-a0f9-fdeae2455869","originPostalCode":"0123AB","destinationPostalCode":"5611EM","weightInGrams":0,"deliveryType":"NEXT_DAY"}'
-```
 
 ## Build and run with Maven
 
@@ -212,10 +114,21 @@ coverage report per service to `target/site/jacoco/index.html`.
 
 Delivery Order's database tests start PostgreSQL with Testcontainers, so **Docker must be running**.
 
+## Example requests
+
+### Delivery Order
+
+[`delivery-order-api/sample-requests/`](delivery-order-api/sample-requests/)
+
+### Pricing & Eligibility
+
+[`pricing-eligibility-api/sample-requests/`](pricing-eligibility-api/sample-requests/)
+
+
 ## Privacy and GDPR
 
-Delivery Order processes personal data (sender and recipient names and postal codes), so the GDPR (AVG in the
-Netherlands) applies. Items marked *proposal* are not implemented in this assessment.
+Delivery Order processes personal data (sender and recipient names and postal codes), so the GDPR applies. 
+Items marked *proposal* are not implemented in this assessment.
 
 **Data minimisation and purpose limitation**
 
@@ -274,7 +187,6 @@ Netherlands) applies. Items marked *proposal* are not implemented in this assess
   provider, checking scopes per endpoint, and Delivery Order would call Pricing with its own client-credentials
   token. Idempotency keys, global today, would then be scoped per client. See
   [production authentication and authorisation](docs/improvements/authentication.md).
-- **Not implemented:** authentication (see above), the idempotency record clean-up job, and exporting traces to a
-  tracing backend (trace and span IDs are logged and propagated, but spans are not sent anywhere).
+- **Not implemented:** the idempotency record clean-up job [idempotency-record-retention.md](docs/improvements/idempotency-record-retention.md)
 - **Database changes:** the schema is a single Flyway migration. If you ran an earlier version locally, recreate the
   database with `docker compose down -v`.
