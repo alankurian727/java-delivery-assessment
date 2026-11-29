@@ -55,8 +55,8 @@ class DeliveryOrderApiIT extends IntegrationTest {
     assertThat(created.getHeaders().getLocation()).hasToString(ORDERS + "/" + orderId);
     assertThat(order.get("status").asText()).isEqualTo("CONFIRMED");
     assertThat(created.getBody()).contains("\"price\":{\"amount\":8.95,\"currency\":\"EUR\"}");
-    // Stored in UTC, shown with the Europe/Amsterdam offset (+01:00 in November).
-    assertThat(order.get("createdAt").asText()).endsWith("+01:00");
+    // Stored in UTC, shown with the Europe/Amsterdam offset: +01:00 in winter, +02:00 in summer.
+    assertThat(order.get("createdAt").asText()).matches(".*[+]0[12]:00");
 
     ResponseEntity<String> fetched =
         restTemplate.getForEntity(ORDERS + "/" + orderId, String.class);
@@ -132,9 +132,15 @@ class DeliveryOrderApiIT extends IntegrationTest {
 
   @Test
   void rejectsAnUnsupportedCountryWithoutCallingPricing() throws Exception {
-    ResponseEntity<String> response = create("key-1", requestJson("1012AB", 2750, "BE"));
+    ResponseEntity<String> recipientAbroad = create("key-1", requestJson("1012AB", 2750, "BE"));
+    // The sender's country comes first in the body.
+    ResponseEntity<String> senderAbroad =
+        create(
+            "key-2",
+            requestJson().replaceFirst("\"countryCode\":\"NL\"", "\"countryCode\":\"BE\""));
 
-    assertProblem(response, HttpStatus.UNPROCESSABLE_ENTITY, "UNSUPPORTED_COUNTRY");
+    assertProblem(recipientAbroad, HttpStatus.UNPROCESSABLE_ENTITY, "UNSUPPORTED_COUNTRY");
+    assertProblem(senderAbroad, HttpStatus.UNPROCESSABLE_ENTITY, "UNSUPPORTED_COUNTRY");
     PRICING.verify(0, postRequestedFor(urlEqualTo(PRICING_PATH)));
   }
 
@@ -300,6 +306,32 @@ class DeliveryOrderApiIT extends IntegrationTest {
 
     assertProblem(response, HttpStatus.METHOD_NOT_ALLOWED, "REQUEST_NOT_SUPPORTED");
     assertThat(response.getHeaders().getAllow()).contains(HttpMethod.POST);
+  }
+
+  @Test
+  void rejectsAnUnsupportedContentType() throws Exception {
+    HttpHeaders headers = new HttpHeaders();
+    headers.setContentType(MediaType.TEXT_PLAIN);
+    headers.set("Idempotency-Key", "key-1");
+
+    ResponseEntity<String> response =
+        restTemplate.postForEntity(ORDERS, new HttpEntity<>("not json", headers), String.class);
+
+    assertProblem(response, HttpStatus.UNSUPPORTED_MEDIA_TYPE, "REQUEST_NOT_SUPPORTED");
+  }
+
+  @Test
+  void answersAnUnexpectedErrorWithAGenericProblem() throws Exception {
+    // Pricing answering 400 means Delivery Order sent an invalid request: our own bug, so 500.
+    pricingAnswers(aResponse().withStatus(400));
+
+    ResponseEntity<String> response = create("key-1", requestJson());
+
+    assertProblem(response, HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR");
+    // No exception message, class name or internal address in the response.
+    assertThat(response.getBody())
+        .doesNotContain("Exception", "Pricing rejected", "localhost", "com.abnamro");
+    assertThat(count("delivery_order")).isZero();
   }
 
   @Test
