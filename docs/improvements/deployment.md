@@ -1,10 +1,20 @@
 # Deployment improvements
 
+What to change before deploying beyond a developer machine, and a proposed path to production.
+
+## Before deploying
+
 ### Secrets
 
 - Remove the hardcoded `delivery-dev` fallback from Compose for anything beyond a developer machine.
 - Inject `DELIVERY_DB_PASSWORD` from the platform's secret manager and rotate it independently of releases. Never put
   secrets in `application*.yml`, images or the repository.
+
+### API documentation
+
+The `prod` profile turns off Swagger UI and springdoc's generated `/v3/api-docs`, so production does not publish an
+interactive API console. The contract file itself is still served at `/openapi/<contract>.yaml`, so API consumers can
+read it.
 
 ## Path to production
 

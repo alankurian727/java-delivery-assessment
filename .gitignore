@@ -3,3 +3,6 @@ target/
 *.iml
 .vscode/
 .env
+.DS_Store
+# Local-only Compose overrides, for example a database port for DBeaver.
+docker-compose.override.yaml

@@ -7,3 +7,10 @@ logging:
       console: ecs
   level:
     root: INFO
+
+springdoc:
+  # No interactive API console or generated API document in production; the contract is in docs/openapi/.
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
