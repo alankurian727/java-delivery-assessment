@@ -253,6 +253,22 @@ class DeliveryOrderApiIT extends IntegrationTest {
   }
 
   @Test
+  void rejectsAMissingFieldAndAnUnknownDeliveryType() throws Exception {
+    ResponseEntity<String> missingField =
+        create("key-1", requestJson().replace("\"customerReference\":\"CUSTOMER-TEST-001\",", ""));
+    ResponseEntity<String> unknownDeliveryType =
+        create("key-2", requestJson().replace("\"NEXT_DAY\"", "\"EXPRESS\""));
+
+    assertProblem(missingField, HttpStatus.BAD_REQUEST, "VALIDATION_FAILED");
+    assertThat(json(missingField).get("violations").get(0).get("field").asText())
+        .isEqualTo("customerReference");
+    assertProblem(unknownDeliveryType, HttpStatus.BAD_REQUEST, "VALIDATION_FAILED");
+    assertThat(unknownDeliveryType.getBody())
+        .doesNotContain("EXPRESS"); // the rejected value is not echoed
+    PRICING.verify(0, postRequestedFor(urlEqualTo(PRICING_PATH)));
+  }
+
+  @Test
   void namesTheInvalidHeaderInTheViolations() throws Exception {
     ResponseEntity<String> invalidKey = create("my key", requestJson());
 
