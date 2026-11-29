@@ -86,7 +86,8 @@ public class DeliveryOrderService {
     } catch (PricingUnavailableException e) {
       // No outcome is recorded: the same request can retry with the same key; a different one gets
       // 409.
-      log.atWarn()
+      // DEBUG while the circuit is open, as in PricingClient: otherwise one WARN line per request.
+      (PricingClient.CIRCUIT_OPEN.equals(e.getReason()) ? log.atDebug() : log.atWarn())
           .setMessage("Order not created: Pricing unavailable")
           .addKeyValue("event", "order.pricing_unavailable")
           .addKeyValue("pricingRequestId", pricingRequestId)

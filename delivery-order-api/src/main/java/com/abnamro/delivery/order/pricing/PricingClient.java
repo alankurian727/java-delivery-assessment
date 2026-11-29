@@ -38,6 +38,7 @@ public class PricingClient {
 
   private static final Logger log = LoggerFactory.getLogger(PricingClient.class);
   private static final String EVALUATIONS_PATH = "/api/v1/pricing/evaluations";
+  public static final String CIRCUIT_OPEN = "circuit_open";
 
   private final RestClient restClient;
   private final CircuitBreaker circuitBreaker;
@@ -73,7 +74,7 @@ public class PricingClient {
     try {
       return call.get();
     } catch (CallNotPermittedException e) {
-      throw unavailable("circuit_open");
+      throw unavailable(CIRCUIT_OPEN);
     } catch (HttpClientErrorException e) {
       // A 4xx means Delivery Order sent an invalid request: a bug, not an outage. Never retried.
       throw new IllegalStateException(
@@ -141,7 +142,9 @@ public class PricingClient {
   }
 
   private static PricingUnavailableException unavailable(String reason) {
-    log.atWarn()
+    // An open circuit fails every request at once: DEBUG, or it would add a WARN line per request.
+    // Opening and closing are logged once each, at WARN, as pricing.circuit_state_changed.
+    (CIRCUIT_OPEN.equals(reason) ? log.atDebug() : log.atWarn())
         .setMessage("Pricing unavailable")
         .addKeyValue("event", "pricing.call_failed")
         .addKeyValue("reason", reason)

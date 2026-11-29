@@ -34,7 +34,7 @@ failures.
 non-negative and in whole cents. Anything else is an invalid response.
 
 **No false confirmation:** every failure (timeout, connection failure, server error, invalid response, open circuit)
-becomes 503 `PRICING_UNAVAILABLE` with `Retry-After: 5`, and **no order is created**. The key stays bound to the
+becomes 503 `PRICING_UNAVAILABLE` with `Retry-After: 10` (the circuit breaker's open time), and **no order is created**. The key stays bound to the
 request without an outcome (ADR-0001), so the client retries the same request with the same key.
 
 **Threads and back-pressure:**

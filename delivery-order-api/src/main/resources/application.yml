@@ -11,6 +11,9 @@ spring:
     hikari:
       # Transactions are short and never span the Pricing call, so a small pool per instance is enough.
       maximum-pool-size: 10
+      # Wait at most 2 s (in milliseconds) for a free connection; Hikari's default is 30 s. With virtual threads nothing
+      # else limits how many requests wait, so a slow database would otherwise hold them for half a minute.
+      connection-timeout: 2000
       data-source-properties:
         # Leave PostgreSQL's error detail ("Failing row contains ...") out of exception messages, so a database
         # error logged by the 500 handler never contains row values such as names or postal codes.

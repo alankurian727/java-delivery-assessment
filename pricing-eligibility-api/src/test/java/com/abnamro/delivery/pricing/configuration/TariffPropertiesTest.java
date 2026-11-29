@@ -40,6 +40,14 @@ class TariffPropertiesTest {
   }
 
   @Test
+  void rejectsAmountsWithMoreThanTwoDecimals() {
+    // Money would otherwise round 4.955 to 4.96 without any error.
+    TariffProperties tariff = withBasePrices(allDeliveryTypes(new BigDecimal("4.955")));
+
+    assertThat(violations(tariff)).anyMatch(path -> path.startsWith("basePrices"));
+  }
+
+  @Test
   void rejectsDescendingWeightBands() {
     TariffProperties tariff = withWeightBands(List.of(band(5000), band(2000), band(20000)));
 
@@ -125,5 +133,10 @@ class TariffPropertiesTest {
     TariffProperties t = TestData.tariff();
     return new TariffProperties(
         t.basePrices(), t.maxWeightInGrams(), t.weightBands(), new UrbanArea(from, to, ONE));
+  }
+
+  private static Map<DeliveryType, BigDecimal> allDeliveryTypes(BigDecimal price) {
+    return Map.of(
+        DeliveryType.STANDARD, price, DeliveryType.NEXT_DAY, price, DeliveryType.SAME_DAY, price);
   }
 }
