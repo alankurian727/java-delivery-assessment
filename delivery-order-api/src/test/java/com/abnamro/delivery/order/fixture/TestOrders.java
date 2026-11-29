@@ -31,8 +31,7 @@ public final class TestOrders {
                  "recipient":{"name":"Test Recipient","postalCode":"5611EM","countryCode":"%s"},
                  "parcel":{"weightInGrams":%d},
                  "deliveryType":"NEXT_DAY"}
-                """
-                .formatted(senderPostalCode, recipientCountry, weightInGrams);
+                """.formatted(senderPostalCode, recipientCountry, weightInGrams);
     }
 
     public static String requestJson() {

@@ -99,12 +99,9 @@ class PricingClientIT {
 
     @Test
     void returnsABusinessRejection() {
-        pricing.stubFor(post(PATH)
-                .willReturn(okJson(
-                        """
+        pricing.stubFor(post(PATH).willReturn(okJson("""
                 {"requestId":"%s","eligible":false,"rejectionCode":"WEIGHT_LIMIT_EXCEEDED",
-                 "message":"Too heavy","evaluatedAt":"2026-11-25T08:30:00Z"}"""
-                                .formatted(requestId))));
+                 "message":"Too heavy","evaluatedAt":"2026-11-25T08:30:00Z"}""".formatted(requestId))));
 
         PricingDecision decision = pricingClient.evaluate(requestId, orderRequest());
 
@@ -162,12 +159,9 @@ class PricingClientIT {
     @Test
     void keepsANewRejectionCodeAsItIs() {
         String newCode = "PARCEL_DIMENSIONS_EXCEED_THE_MAXIMUM_SUPPORTED_BY_THE_SORTING_CENTRE";
-        pricing.stubFor(post(PATH)
-                .willReturn(okJson(
-                        """
+        pricing.stubFor(post(PATH).willReturn(okJson("""
                 {"requestId":"%s","eligible":false,"rejectionCode":"%s",
-                 "message":"No","evaluatedAt":"2026-11-25T08:30:00Z"}"""
-                                .formatted(requestId, newCode))));
+                 "message":"No","evaluatedAt":"2026-11-25T08:30:00Z"}""".formatted(requestId, newCode))));
 
         assertThat(pricingClient.evaluate(requestId, orderRequest()).rejectionCode())
                 .isEqualTo(newCode);
@@ -202,12 +196,9 @@ class PricingClientIT {
 
     @Test
     void businessRejectionsDoNotOpenTheCircuit() {
-        pricing.stubFor(post(PATH)
-                .willReturn(okJson(
-                        """
+        pricing.stubFor(post(PATH).willReturn(okJson("""
                 {"requestId":"%s","eligible":false,"rejectionCode":"SAME_DAY_NOT_SUPPORTED",
-                 "message":"No","evaluatedAt":"2026-11-25T08:30:00Z"}"""
-                                .formatted(requestId))));
+                 "message":"No","evaluatedAt":"2026-11-25T08:30:00Z"}""".formatted(requestId))));
         for (int i = 0; i < 6; i++) {
             pricingClient.evaluate(requestId, orderRequest());
         }
@@ -226,7 +217,6 @@ class PricingClientIT {
         return """
                 {"requestId":"%s","eligible":true,"price":{"amount":%s,"currency":"EUR"},
                  "priceComponents":[{"type":"BASE_PRICE","amount":%s}],"evaluatedAt":"2026-11-25T08:30:00Z"}
-                """
-                .formatted(requestId, amount, amount);
+                """.formatted(requestId, amount, amount);
     }
 }

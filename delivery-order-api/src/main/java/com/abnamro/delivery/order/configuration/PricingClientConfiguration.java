@@ -66,12 +66,14 @@ public class PricingClientConfiguration {
                                 settings.waitDurationInOpenState()) // fail fast this long, then trial calls
                         .ignoreExceptions(HttpClientErrorException.class) // 4xx is our bug, not a Pricing failure
                         .build());
-        circuitBreaker.getEventPublisher().onStateTransition(event -> log.atWarn()
-                .setMessage("Pricing circuit breaker changed state")
-                .addKeyValue("event", "pricing.circuit_state_changed")
-                .addKeyValue("from", event.getStateTransition().getFromState())
-                .addKeyValue("to", event.getStateTransition().getToState())
-                .log());
+        circuitBreaker
+                .getEventPublisher()
+                .onStateTransition(event -> log.atWarn()
+                        .setMessage("Pricing circuit breaker changed state")
+                        .addKeyValue("event", "pricing.circuit_state_changed")
+                        .addKeyValue("from", event.getStateTransition().getFromState())
+                        .addKeyValue("to", event.getStateTransition().getToState())
+                        .log());
         return circuitBreaker;
     }
 
@@ -89,16 +91,17 @@ public class PricingClientConfiguration {
                                 IntervalFunction.ofRandomized(Duration.ofMillis(150), 0.33)) // wait 100-200 ms
                         .retryOnException(PricingClientConfiguration::isRetryable) // only failures safe to retry
                         .build());
-        retry.getEventPublisher().onRetry(event -> log.atWarn()
-                .setMessage("Retrying Pricing call")
-                .addKeyValue("event", "pricing.call_retry")
-                .addKeyValue(
-                        "reason",
-                        event.getLastThrowable() instanceof HttpServerErrorException
-                                ? "server_error"
-                                : "connection_failed")
-                .addKeyValue("attempt", event.getNumberOfRetryAttempts())
-                .log());
+        retry.getEventPublisher()
+                .onRetry(event -> log.atWarn()
+                        .setMessage("Retrying Pricing call")
+                        .addKeyValue("event", "pricing.call_retry")
+                        .addKeyValue(
+                                "reason",
+                                event.getLastThrowable() instanceof HttpServerErrorException
+                                        ? "server_error"
+                                        : "connection_failed")
+                        .addKeyValue("attempt", event.getNumberOfRetryAttempts())
+                        .log());
         return retry;
     }
 
