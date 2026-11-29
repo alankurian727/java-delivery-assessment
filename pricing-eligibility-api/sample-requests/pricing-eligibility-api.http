@@ -1,0 +1,145 @@
+# Pricing & Eligibility API. Plain HTTP requests: run them in IntelliJ IDEA, VS Code (REST Client or httpyac) or any
+# other .http client. Start the stack first: docker compose up --build --wait. All test data is fictional.
+
+@baseUrl = http://localhost:8081
+
+### Eligible: Assignment example: NEXT_DAY 2,750 g, urban origin
+# Expected: 200, eligible true, price 8.95 EUR
+POST {{baseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+
+{
+  "requestId": "7cb82db3-fe9a-49e1-a0f9-fdeae2455860",
+  "originPostalCode": "1012 AB",
+  "destinationPostalCode": "5611EM",
+  "weightInGrams": 2750,
+  "deliveryType": "NEXT_DAY"
+}
+
+### Eligible: STANDARD 2,000 g, no surcharges
+# Expected: 200, eligible true, price 4.95 EUR
+POST {{baseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+
+{
+  "requestId": "7cb82db3-fe9a-49e1-a0f9-fdeae2455861",
+  "originPostalCode": "5611EM",
+  "destinationPostalCode": "3011AB",
+  "weightInGrams": 2000,
+  "deliveryType": "STANDARD"
+}
+
+### Eligible: STANDARD 20,000 g, heaviest eligible
+# Expected: 200, eligible true, price 9.95 EUR
+POST {{baseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+
+{
+  "requestId": "7cb82db3-fe9a-49e1-a0f9-fdeae2455862",
+  "originPostalCode": "5611EM",
+  "destinationPostalCode": "3011AB",
+  "weightInGrams": 20000,
+  "deliveryType": "STANDARD"
+}
+
+### Eligible: Both postal codes urban
+# Expected: 200, eligible true, price 5.95 EUR
+POST {{baseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+
+{
+  "requestId": "7cb82db3-fe9a-49e1-a0f9-fdeae2455863",
+  "originPostalCode": "1012AB",
+  "destinationPostalCode": "1099ZZ",
+  "weightInGrams": 500,
+  "deliveryType": "STANDARD"
+}
+
+### Eligible: SAME_DAY within one area
+# Expected: 200, eligible true, price 17.95 EUR
+POST {{baseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+
+{
+  "requestId": "7cb82db3-fe9a-49e1-a0f9-fdeae2455864",
+  "originPostalCode": "1012AB",
+  "destinationPostalCode": "1012XY",
+  "weightInGrams": 15000,
+  "deliveryType": "SAME_DAY"
+}
+
+### Business rejection: weight above 20,000 g
+# Expected: 200, eligible false, rejectionCode WEIGHT_LIMIT_EXCEEDED
+POST {{baseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+
+{
+  "requestId": "7cb82db3-fe9a-49e1-a0f9-fdeae2455865",
+  "originPostalCode": "5611EM",
+  "destinationPostalCode": "3011AB",
+  "weightInGrams": 20001,
+  "deliveryType": "STANDARD"
+}
+
+### Business rejection: SAME_DAY between different areas
+# Expected: 200, eligible false, rejectionCode SAME_DAY_NOT_SUPPORTED
+POST {{baseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+
+{
+  "requestId": "7cb82db3-fe9a-49e1-a0f9-fdeae2455866",
+  "originPostalCode": "5611EM",
+  "destinationPostalCode": "1012AB",
+  "weightInGrams": 100,
+  "deliveryType": "SAME_DAY"
+}
+
+### Invalid request: invalid postal code
+# Expected: 400, code VALIDATION_FAILED
+POST {{baseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+
+{
+  "requestId": "7cb82db3-fe9a-49e1-a0f9-fdeae2455867",
+  "originPostalCode": "0123AB",
+  "destinationPostalCode": "5611EM",
+  "weightInGrams": 2750,
+  "deliveryType": "NEXT_DAY"
+}
+
+### Invalid request: zero weight
+# Expected: 400, code VALIDATION_FAILED
+POST {{baseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+
+{
+  "requestId": "7cb82db3-fe9a-49e1-a0f9-fdeae2455868",
+  "originPostalCode": "1012AB",
+  "destinationPostalCode": "5611EM",
+  "weightInGrams": 0,
+  "deliveryType": "NEXT_DAY"
+}
+
+### Invalid request: unsupported delivery type
+# Expected: 400, code VALIDATION_FAILED
+POST {{baseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+
+{
+  "requestId": "7cb82db3-fe9a-49e1-a0f9-fdeae2455869",
+  "originPostalCode": "1012AB",
+  "destinationPostalCode": "5611EM",
+  "weightInGrams": 2750,
+  "deliveryType": "EXPRESS"
+}
+
+### Invalid request: malformed JSON
+# Expected: 400, code VALIDATION_FAILED
+POST {{baseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+
+{"requestId":
+
+### Health
+# Expected: 200 OK, status UP
+GET {{baseUrl}}/actuator/health

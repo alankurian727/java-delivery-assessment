@@ -55,6 +55,9 @@ For an optional local override, set `DELIVERY_DB_PASSWORD` in the shell or in a 
 
 ### Delivery Order
 
+[`delivery-order-api/sample-requests/`](delivery-order-api/sample-requests/) has `curl` commands for every scenario,
+each with its expected result.
+
 With the stack running, create an order (expect HTTP 201 with `"status":"CONFIRMED"`, a price of 8.95 and a
 `Location` header):
 
@@ -78,10 +81,19 @@ Retrieve the order with the ID from the `Location` header:
 curl -s http://localhost:8080/api/v1/delivery-orders/<orderId>
 ```
 
-### Postman
+### HTTP request files
 
-[`postman/`](postman/) has a Postman collection for each API and a **Local** environment, covering the same
-scenarios with tests for every response. See [`postman/README.md`](postman/README.md).
+Each service has a `.http` file in its `sample-requests/` folder:
+[`delivery-order-api.http`](delivery-order-api/sample-requests/delivery-order-api.http) and
+[`pricing-eligibility-api.http`](pricing-eligibility-api/sample-requests/pricing-eligibility-api.http). They cover
+successful orders, idempotency, business rejections and invalid requests, each request with an `# Expected:` comment,
+and run in IntelliJ IDEA, VS Code (REST Client or httpyac) or any other `.http` client.
+
+- The base URL is set at the top of each file (`@baseUrl`).
+- In the Delivery Order file, run "Create order" first, then paste its `orderId` into `@orderId` at the top to run
+  "Get order".
+- The `Idempotency-Key` values are fixed examples: sending a request again returns the same result. To create a new
+  order, change the key.
 
 ### Pricing & Eligibility
 

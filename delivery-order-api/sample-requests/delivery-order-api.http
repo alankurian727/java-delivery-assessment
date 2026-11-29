@@ -1,0 +1,272 @@
+# Delivery Order API. Plain HTTP requests: run them in IntelliJ IDEA, VS Code (REST Client or httpyac) or any other
+# .http client. Start the stack first: docker compose up --build --wait. All test data is fictional.
+#
+# The Idempotency-Key values are fixed examples. Sending a request again with the same key and body returns the same
+# result; to create a new order, change the key.
+
+@baseUrl = http://localhost:8080
+# After "Create order", paste the orderId from its response here to run "Get order".
+@orderId = paste-the-orderId-from-the-create-response
+
+### Create order (eligible)
+# Expected: 201 Created, status CONFIRMED, price 8.95 EUR, Location header
+POST {{baseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: example-order-1
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "1012AB",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "NL"
+  },
+  "parcel": {
+    "weightInGrams": 2750
+  },
+  "deliveryType": "NEXT_DAY"
+}
+
+### Repeat the same request with the same key (postal code written differently)
+# Expected: 201 Created with the same orderId as above
+POST {{baseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: example-order-1
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "1012 ab",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "NL"
+  },
+  "parcel": {
+    "weightInGrams": 2750
+  },
+  "deliveryType": "NEXT_DAY"
+}
+
+### Same key, different request
+# Expected: 409 Conflict, code IDEMPOTENCY_CONFLICT
+POST {{baseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: example-order-1
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "1012AB",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "NL"
+  },
+  "parcel": {
+    "weightInGrams": 3000
+  },
+  "deliveryType": "NEXT_DAY"
+}
+
+### Get order
+# Expected: 200 OK with the stored order and price (set @orderId at the top first)
+GET {{baseUrl}}/api/v1/delivery-orders/{{orderId}}
+
+### Business rejection: weight above 20,000 g
+# Expected: 422, code WEIGHT_LIMIT_EXCEEDED, orderStatus REJECTED
+POST {{baseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: example-rejection-1
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "1012AB",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "NL"
+  },
+  "parcel": {
+    "weightInGrams": 25000
+  },
+  "deliveryType": "NEXT_DAY"
+}
+
+### Business rejection: same-day between different areas
+# Expected: 422, code SAME_DAY_NOT_SUPPORTED, orderStatus REJECTED
+POST {{baseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: example-rejection-2
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "1012AB",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "NL"
+  },
+  "parcel": {
+    "weightInGrams": 500
+  },
+  "deliveryType": "SAME_DAY"
+}
+
+### Business rejection: recipient outside NL
+# Expected: 422, code UNSUPPORTED_COUNTRY, orderStatus REJECTED
+POST {{baseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: example-rejection-3
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "1012AB",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "BE"
+  },
+  "parcel": {
+    "weightInGrams": 2750
+  },
+  "deliveryType": "NEXT_DAY"
+}
+
+### Invalid request: invalid postal code
+# Expected: 400, code VALIDATION_FAILED (violation on sender.postalCode)
+POST {{baseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: example-invalid-1
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "0123AB",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "NL"
+  },
+  "parcel": {
+    "weightInGrams": 2750
+  },
+  "deliveryType": "NEXT_DAY"
+}
+
+### Invalid request: zero weight
+# Expected: 400, code VALIDATION_FAILED
+POST {{baseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: example-invalid-2
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "1012AB",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "NL"
+  },
+  "parcel": {
+    "weightInGrams": 0
+  },
+  "deliveryType": "NEXT_DAY"
+}
+
+### Invalid request: unsupported delivery type
+# Expected: 400, code VALIDATION_FAILED
+POST {{baseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: example-invalid-3
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "1012AB",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "NL"
+  },
+  "parcel": {
+    "weightInGrams": 2750
+  },
+  "deliveryType": "EXPRESS"
+}
+
+### Invalid request: malformed JSON
+# Expected: 400, code VALIDATION_FAILED
+POST {{baseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: example-invalid-4
+
+{"customerReference":
+
+### Invalid request: missing Idempotency-Key
+# Expected: 400, code VALIDATION_FAILED (violation on Idempotency-Key)
+POST {{baseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "1012AB",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "NL"
+  },
+  "parcel": {
+    "weightInGrams": 2750
+  },
+  "deliveryType": "NEXT_DAY"
+}
+
+### Unknown order
+# Expected: 404, code ORDER_NOT_FOUND
+GET {{baseUrl}}/api/v1/delivery-orders/00000000-0000-4000-8000-000000000000
+
+### Invalid order ID
+# Expected: 400, code VALIDATION_FAILED
+GET {{baseUrl}}/api/v1/delivery-orders/not-a-uuid
+
+### Health
+# Expected: 200 OK, status UP
+GET {{baseUrl}}/actuator/health
