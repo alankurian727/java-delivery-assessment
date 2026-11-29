@@ -12,14 +12,16 @@ import org.springframework.dao.DataIntegrityViolationException;
 /** The Flyway schema refuses inconsistent rows on its own, whatever code writes them. */
 class SchemaConstraintsIT extends IntegrationTest {
 
-    private static final String INSERT_ORDER = """
+    private static final String INSERT_ORDER =
+            """
             INSERT INTO delivery_order (id, customer_reference, sender_name, sender_postal_code, sender_country_code,
                 recipient_name, recipient_postal_code, recipient_country_code, weight_in_grams, delivery_type, status,
                 price_amount, price_currency, pricing_request_id, created_at)
             VALUES (?, 'CUSTOMER-TEST-001', 'Test Sender', '1012AB', 'NL', 'Test Recipient', '5611EM', 'NL',
                 ?, 'NEXT_DAY', 'CONFIRMED', ?, 'EUR', gen_random_uuid(), now())
             """;
-    private static final String INSERT_RECORD = """
+    private static final String INSERT_RECORD =
+            """
             INSERT INTO idempotency_record (idempotency_key, request_fingerprint, outcome, rejection_code, order_id,
                 created_at)
             VALUES (?, 'fingerprint', ?, ?, ?, now())
@@ -29,7 +31,8 @@ class SchemaConstraintsIT extends IntegrationTest {
     void refusesASecondOutcomeForTheSameKey() {
         jdbc.update(INSERT_RECORD, "key-1", "REJECTED", "WEIGHT_LIMIT_EXCEEDED", null);
 
-        assertRefused(() -> jdbc.update(INSERT_RECORD, "key-1", "REJECTED", "WEIGHT_LIMIT_EXCEEDED", null),
+        assertRefused(
+                () -> jdbc.update(INSERT_RECORD, "key-1", "REJECTED", "WEIGHT_LIMIT_EXCEEDED", null),
                 "idempotency_record_pkey");
     }
 
@@ -49,7 +52,8 @@ class SchemaConstraintsIT extends IntegrationTest {
         jdbc.update(INSERT_ORDER, orderId, 2750, new BigDecimal("8.95"));
 
         assertRefused(() -> jdbc.update(INSERT_RECORD, "key-1", null, null, orderId), "undecided_has_no_result");
-        assertRefused(() -> jdbc.update(INSERT_RECORD, "key-2", null, "WEIGHT_LIMIT_EXCEEDED", null),
+        assertRefused(
+                () -> jdbc.update(INSERT_RECORD, "key-2", null, "WEIGHT_LIMIT_EXCEEDED", null),
                 "undecided_has_no_result");
     }
 
@@ -62,7 +66,8 @@ class SchemaConstraintsIT extends IntegrationTest {
 
     @Test
     void refusesARecordForAnOrderThatDoesNotExist() {
-        assertRefused(() -> jdbc.update(INSERT_RECORD, "key-1", "CONFIRMED", null, UUID.randomUUID()),
+        assertRefused(
+                () -> jdbc.update(INSERT_RECORD, "key-1", "CONFIRMED", null, UUID.randomUUID()),
                 "idempotency_record_order_id_fkey");
     }
 
@@ -71,7 +76,9 @@ class SchemaConstraintsIT extends IntegrationTest {
         assertThatThrownBy(() -> jdbc.update(INSERT_ORDER, UUID.randomUUID(), 0, new BigDecimal("8.95")))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("positive_weight")
-                .satisfies(error -> assertThat(error).rootCause().message()
+                .satisfies(error -> assertThat(error)
+                        .rootCause()
+                        .message()
                         .doesNotContain("Test Sender", "Test Recipient", "1012AB", "Failing row"));
     }
 
@@ -79,9 +86,10 @@ class SchemaConstraintsIT extends IntegrationTest {
     void refusesInvalidOrderValues() {
         assertRefused(() -> jdbc.update(INSERT_ORDER, UUID.randomUUID(), 0, 8.95), "positive_weight");
         assertRefused(() -> jdbc.update(INSERT_ORDER, UUID.randomUUID(), 2750, -1), "whole_cents_price");
-        assertRefused(() -> jdbc.update(INSERT_ORDER, UUID.randomUUID(), 2750, new BigDecimal("8.951")),
-                "whole_cents_price");
-        assertRefused(() -> jdbc.update(INSERT_ORDER.replace("?, 'EUR'", "'Infinity', 'EUR'"), UUID.randomUUID(), 2750),
+        assertRefused(
+                () -> jdbc.update(INSERT_ORDER, UUID.randomUUID(), 2750, new BigDecimal("8.951")), "whole_cents_price");
+        assertRefused(
+                () -> jdbc.update(INSERT_ORDER.replace("?, 'EUR'", "'Infinity', 'EUR'"), UUID.randomUUID(), 2750),
                 "whole_cents_price");
     }
 

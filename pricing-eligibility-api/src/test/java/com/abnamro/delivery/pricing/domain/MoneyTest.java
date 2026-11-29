@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.api.Test;
 
 class MoneyTest {
 
@@ -18,7 +18,8 @@ class MoneyTest {
 
     @Test
     void addsWithoutFloatingPointErrors() {
-        Money total = Money.ZERO.plus(new Money(new BigDecimal("6.95")))
+        Money total = Money.ZERO
+                .plus(new Money(new BigDecimal("6.95")))
                 .plus(new Money(new BigDecimal("1.00")))
                 .plus(new Money(new BigDecimal("1.00")));
 

@@ -44,8 +44,11 @@ public class PricingClient {
     private final Retry retry;
     private final ObjectMapper objectMapper;
 
-    public PricingClient(RestClient pricingRestClient, CircuitBreaker pricingCircuitBreaker, Retry pricingRetry,
-                         ObjectMapper objectMapper) {
+    public PricingClient(
+            RestClient pricingRestClient,
+            CircuitBreaker pricingCircuitBreaker,
+            Retry pricingRetry,
+            ObjectMapper objectMapper) {
         this.restClient = pricingRestClient;
         this.circuitBreaker = pricingCircuitBreaker;
         this.retry = pricingRetry;
@@ -71,7 +74,8 @@ public class PricingClient {
             throw unavailable("circuit_open");
         } catch (HttpClientErrorException e) {
             // A 4xx means Delivery Order sent an invalid request: a bug, not an outage. Never retried.
-            throw new IllegalStateException("Pricing rejected the request with HTTP " + e.getStatusCode().value());
+            throw new IllegalStateException("Pricing rejected the request with HTTP "
+                    + e.getStatusCode().value());
         } catch (HttpServerErrorException e) {
             throw unavailable("server_error");
         } catch (ResourceAccessException e) {
@@ -84,7 +88,8 @@ public class PricingClient {
     }
 
     private JsonNode post(PricingEvaluationRequest request) {
-        return restClient.post()
+        return restClient
+                .post()
                 .uri(EVALUATIONS_PATH)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(request)
@@ -93,8 +98,11 @@ public class PricingClient {
     }
 
     private PricingDecision toDecision(UUID pricingRequestId, JsonNode response) {
-        if (response == null || !response.path("eligible").isBoolean()
-                || !pricingRequestId.toString().equals(response.path("requestId").asText())) {
+        if (response == null
+                || !response.path("eligible").isBoolean()
+                || !pricingRequestId
+                        .toString()
+                        .equals(response.path("requestId").asText())) {
             throw unavailable("invalid_response");
         }
         try {
@@ -117,8 +125,10 @@ public class PricingClient {
      * Accepts only a EUR total that is present, non-negative and in whole cents: the value we store and confirm. The price components are Pricing's breakdown; Delivery Order does not use them.
      */
     private Money validPrice(EligibleEvaluation eligible) {
-        var price = eligible.getPrice();   // the generated Pricing model, not the domain Money
-        if (price == null || price.getCurrency() == null || !"EUR".equals(price.getCurrency().getValue())) {
+        var price = eligible.getPrice(); // the generated Pricing model, not the domain Money
+        if (price == null
+                || price.getCurrency() == null
+                || !"EUR".equals(price.getCurrency().getValue())) {
             throw unavailable("invalid_response");
         }
         BigDecimal amount = price.getAmount();
@@ -129,7 +139,8 @@ public class PricingClient {
     }
 
     private static PricingUnavailableException unavailable(String reason) {
-        log.atWarn().setMessage("Pricing unavailable")
+        log.atWarn()
+                .setMessage("Pricing unavailable")
                 .addKeyValue("event", "pricing.call_failed")
                 .addKeyValue("reason", reason)
                 .log();

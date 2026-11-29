@@ -24,6 +24,5 @@ public record PricingClientProperties(
             @Min(1) @Max(100) int failureRateThreshold,
             @Min(1) int slidingWindowSize,
             @Min(1) int minimumNumberOfCalls,
-            @NotNull Duration waitDurationInOpenState) {
-    }
+            @NotNull Duration waitDurationInOpenState) {}
 }

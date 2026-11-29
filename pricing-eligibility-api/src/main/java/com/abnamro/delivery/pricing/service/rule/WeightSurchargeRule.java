@@ -32,9 +32,10 @@ public class WeightSurchargeRule implements PriceComponentRule {
                 .filter(band -> shipment.weightInGrams() <= band.upToGrams())
                 .findFirst()
                 .map(band -> new Money(band.surcharge()))
-                .orElseThrow(() -> new IllegalStateException(
-                        "No weight band covers " + shipment.weightInGrams() + " grams"));
-        log.atDebug().setMessage("Pricing rule evaluated")
+                .orElseThrow(() ->
+                        new IllegalStateException("No weight band covers " + shipment.weightInGrams() + " grams"));
+        log.atDebug()
+                .setMessage("Pricing rule evaluated")
                 .addKeyValue("event", "pricing.rule")
                 .addKeyValue("rule", "WeightSurchargeRule")
                 .addKeyValue("result", surcharge.isZero() ? "skipped" : "applied")

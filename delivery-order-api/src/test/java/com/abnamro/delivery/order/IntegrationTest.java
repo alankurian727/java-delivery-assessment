@@ -27,7 +27,8 @@ public abstract class IntegrationTest {
     @ServiceConnection
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17");
 
-    protected static final WireMockServer PRICING = new WireMockServer(wireMockConfig().dynamicPort());
+    protected static final WireMockServer PRICING =
+            new WireMockServer(wireMockConfig().dynamicPort());
 
     static {
         POSTGRES.start();

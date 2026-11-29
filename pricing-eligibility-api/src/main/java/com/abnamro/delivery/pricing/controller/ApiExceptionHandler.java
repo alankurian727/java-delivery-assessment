@@ -38,32 +38,36 @@ public class ApiExceptionHandler {
      * the domain rejects (the contract's pattern normally rejects it first).
      */
     @ExceptionHandler({
-            MethodArgumentNotValidException.class, // a body field breaks its contract rule (@Valid on the body)
-            ConstraintViolationException.class,    // the X-Correlation-ID header breaks its rule
-            HttpMessageNotReadableException.class, // the body is not valid JSON, has a wrong type or unknown enum
-            InvalidPostalCodeException.class})     // the domain rejects a postal code the contract let through
+        MethodArgumentNotValidException.class, // a body field breaks its contract rule (@Valid on the body)
+        ConstraintViolationException.class, // the X-Correlation-ID header breaks its rule
+        HttpMessageNotReadableException.class, // the body is not valid JSON, has a wrong type or unknown enum
+        InvalidPostalCodeException.class // the domain rejects a postal code the contract let through
+    })
     ResponseEntity<Problem> handleInvalidRequest(Exception ex) {
         Problem problem = problem(HttpStatus.BAD_REQUEST, "Invalid evaluation request", VALIDATION_FAILED);
-        String reason = switch (ex) {
-            case MethodArgumentNotValidException e -> {
-                e.getFieldErrors().forEach(error ->
-                        problem.addViolationsItem(new Violation(error.getField(), error.getDefaultMessage())));
-                yield "invalid_body";
-            }
-            case ConstraintViolationException e -> {
-                e.getConstraintViolations().forEach(violation ->
-                        problem.addViolationsItem(new Violation(headerName(violation), violation.getMessage())));
-                yield "invalid_header";
-            }
-            case InvalidPostalCodeException e -> {
-                problem.setDetail("A postal code is not a valid Dutch postal code.");
-                yield "invalid_postal_code";
-            }
-            default -> {
-                problem.setDetail("The request body is not valid JSON for this operation.");
-                yield "unreadable_body";
-            }
-        };
+        String reason =
+                switch (ex) {
+                    case MethodArgumentNotValidException e -> {
+                        e.getFieldErrors()
+                                .forEach(error -> problem.addViolationsItem(
+                                        new Violation(error.getField(), error.getDefaultMessage())));
+                        yield "invalid_body";
+                    }
+                    case ConstraintViolationException e -> {
+                        e.getConstraintViolations()
+                                .forEach(violation -> problem.addViolationsItem(
+                                        new Violation(headerName(violation), violation.getMessage())));
+                        yield "invalid_header";
+                    }
+                    case InvalidPostalCodeException e -> {
+                        problem.setDetail("A postal code is not a valid Dutch postal code.");
+                        yield "invalid_postal_code";
+                    }
+                    default -> {
+                        problem.setDetail("The request body is not valid JSON for this operation.");
+                        yield "unreadable_body";
+                    }
+                };
         return badRequest(problem, reason);
     }
 
@@ -79,7 +83,8 @@ public class ApiExceptionHandler {
             HttpStatus status = HttpStatus.valueOf(springError.getStatusCode().value());
             return respond(problem(status, status.getReasonPhrase(), REQUEST_NOT_SUPPORTED), springError.getHeaders());
         }
-        log.atError().setMessage("Unexpected error while evaluating pricing")
+        log.atError()
+                .setMessage("Unexpected error while evaluating pricing")
                 .addKeyValue("event", "pricing.failed")
                 .setCause(ex)
                 .log();
@@ -91,7 +96,8 @@ public class ApiExceptionHandler {
      * only client validates requests first, so this usually means a client bug or contract drift.
      */
     private static ResponseEntity<Problem> badRequest(Problem problem, String reason) {
-        log.atWarn().setMessage("Invalid pricing request")
+        log.atWarn()
+                .setMessage("Invalid pricing request")
                 .addKeyValue("event", "pricing.request_invalid")
                 .addKeyValue("reason", reason)
                 .log();

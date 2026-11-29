@@ -52,7 +52,8 @@ public class IdempotencyService {
      */
     @Transactional(readOnly = true)
     public Optional<UUID> findOutcome(String key, String fingerprint) {
-        IdempotencyRecordEntity record = recordRepository.findById(key)
+        IdempotencyRecordEntity record = recordRepository
+                .findById(key)
                 .orElseThrow(() -> new IllegalStateException("Bound idempotency record not found"));
         if (!record.getRequestFingerprint().equals(fingerprint)) {
             logEvent("order.idempotency_conflict", null);
