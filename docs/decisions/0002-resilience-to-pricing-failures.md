@@ -56,8 +56,6 @@ request without an outcome (ADR-0001), so the client retries the same request wi
 
 ## Consequences
 
-- Worst case before a 503 is about 2 s for a read timeout; about 4.2 s only if Pricing answers 502/503/504 after nearly
-  2 s twice.
 - During a sustained outage, the circuit makes clients get 503 immediately instead of waiting.
 - A sudden burst against a slow Pricing is not capped until the circuit opens.
 - Events are logged without personal data: `pricing.call_failed` (with the reason), `pricing.call_retry`,
