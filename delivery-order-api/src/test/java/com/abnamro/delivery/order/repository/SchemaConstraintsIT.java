@@ -12,16 +12,14 @@ import org.springframework.dao.DataIntegrityViolationException;
 /** The Flyway schema refuses inconsistent rows on its own, whatever code writes them. */
 class SchemaConstraintsIT extends IntegrationTest {
 
-    private static final String INSERT_ORDER =
-            """
+    private static final String INSERT_ORDER = """
             INSERT INTO delivery_order (id, customer_reference, sender_name, sender_postal_code, sender_country_code,
                 recipient_name, recipient_postal_code, recipient_country_code, weight_in_grams, delivery_type, status,
                 price_amount, price_currency, pricing_request_id, created_at)
             VALUES (?, 'CUSTOMER-TEST-001', 'Test Sender', '1012AB', 'NL', 'Test Recipient', '5611EM', 'NL',
                 ?, 'NEXT_DAY', 'CONFIRMED', ?, 'EUR', gen_random_uuid(), now())
             """;
-    private static final String INSERT_RECORD =
-            """
+    private static final String INSERT_RECORD = """
             INSERT INTO idempotency_record (idempotency_key, request_fingerprint, outcome, rejection_code, order_id,
                 created_at)
             VALUES (?, 'fingerprint', ?, ?, ?, now())
