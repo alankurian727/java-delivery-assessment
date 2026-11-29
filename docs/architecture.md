@@ -209,7 +209,7 @@ degraded; several Delivery Order instances run at once.
 
 | Topic | Choice |
 | --- | --- |
-| Database pooling | A HikariCP pool of 10 connections per Delivery Order instance. Transactions are short (one insert and one update) and never span the Pricing call, so even at peak only a few connections are busy at once. The pool limits how many instances can run: 10 × instances must stay below PostgreSQL's `max_connections` (100 by default). Pricing has no database. |
+| Database pooling | A HikariCP pool of 10 connections per Delivery Order instance. Transactions are short (one insert and one update) and never span the Pricing call, so even at peak only a few connections are busy at once. The pool limits how many instances can run: 10 × instances must stay below PostgreSQL's `max_connections` (100 by default). A request waits at most 2 s for a free connection (`connection-timeout`), so a slow database fails requests fast instead of holding them for Hikari's default 30 s. Pricing has no database. |
 | Timeouts | Connect 500 ms and read 2 s per Pricing call, with at most one retry, so a request waits for Pricing for about 4 s at most (ADR-0002). |
 | Threads | Delivery Order runs requests on virtual threads, so requests waiting for a slow Pricing do not use up a fixed thread pool. Pricing only calculates and never waits on another service, so it uses Tomcat's default thread pool. |
 | Back-pressure | The timeouts bound each wait, and the circuit breaker answers with an immediate 503 while Pricing is failing, instead of letting requests pile up. Clients get `Retry-After: 5`. |
