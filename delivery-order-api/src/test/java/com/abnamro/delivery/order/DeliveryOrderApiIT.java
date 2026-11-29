@@ -151,8 +151,7 @@ class DeliveryOrderApiIT extends IntegrationTest {
     ResponseEntity<String> unavailable = create("key-1", requestJson());
 
     assertProblem(unavailable, HttpStatus.SERVICE_UNAVAILABLE, "PRICING_UNAVAILABLE");
-    // The circuit breaker's open time (wait-duration-in-open-state: 10s).
-    assertThat(unavailable.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("10");
+    assertThat(unavailable.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("5");
     assertThat(json(unavailable).get("orderStatus").asText()).isEqualTo("PRICING_UNAVAILABLE");
     assertThat(count("delivery_order")).isZero();
     // The key is bound to the request, but has no outcome.

@@ -117,7 +117,7 @@ curl -s -i http://localhost:8080/api/v1/delivery-orders \
   -d '{"customerReference":"CUSTOMER-ORDER-2026-001","sender":{"name":"Test Sender","postalCode":"1012AB","countryCode":"NL"},"recipient":{"name":"Test Recipient","postalCode":"5611EM","countryCode":"NL"},"parcel":{"weightInGrams":2750},"deliveryType":"NEXT_DAY"}'
 ```
 
-Expected: HTTP 503, code `PRICING_UNAVAILABLE`, `"orderStatus":"PRICING_UNAVAILABLE"` and a `Retry-After: 10` header. No order is created.
+Expected: HTTP 503, code `PRICING_UNAVAILABLE`, `"orderStatus":"PRICING_UNAVAILABLE"` and a `Retry-After: 5` header. No order is created.
 
 Start Pricing again and repeat the same command:
 

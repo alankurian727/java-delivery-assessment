@@ -4,7 +4,6 @@ import com.abnamro.delivery.order.api.model.OrderStatus;
 import com.abnamro.delivery.order.api.model.Problem;
 import com.abnamro.delivery.order.api.model.Violation;
 import com.abnamro.delivery.order.configuration.CorrelationIdFilter;
-import com.abnamro.delivery.order.configuration.PricingClientProperties;
 import com.abnamro.delivery.order.exception.DeliveryRejectedException;
 import com.abnamro.delivery.order.exception.IdempotencyConflictException;
 import com.abnamro.delivery.order.exception.OrderNotFoundException;
@@ -36,16 +35,6 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 public class ApiExceptionHandler {
 
   private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
-
-  // Retry-After for 503: the circuit breaker's open time. A retry before it ends would most likely
-  // hit the still-open breaker and get another 503; after it, the breaker lets trial calls through.
-  private final String retryAfterSeconds;
-
-  public ApiExceptionHandler(PricingClientProperties pricingProperties) {
-    long openSeconds = pricingProperties.circuitBreaker().waitDurationInOpenState().toSeconds();
-    this.retryAfterSeconds =
-        String.valueOf(Math.max(1, openSeconds)); // the contract's minimum is 1
-  }
 
   static final String VALIDATION_FAILED = "VALIDATION_FAILED";
   static final String REQUEST_NOT_SUPPORTED = "REQUEST_NOT_SUPPORTED";
@@ -127,7 +116,7 @@ public class ApiExceptionHandler {
             "PRICING_UNAVAILABLE");
     problem.setOrderStatus(OrderStatus.PRICING_UNAVAILABLE);
     HttpHeaders headers = new HttpHeaders();
-    headers.set(HttpHeaders.RETRY_AFTER, retryAfterSeconds);
+    headers.set(HttpHeaders.RETRY_AFTER, "5");
     return respond(problem, headers);
   }
 

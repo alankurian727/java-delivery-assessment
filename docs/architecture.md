@@ -64,7 +64,7 @@ sequenceDiagram
             S->>DB: UPDATE idempotency_record SET REJECTED WHERE outcome IS NULL
             S-->>C: 422 orderStatus REJECTED
         else Pricing unavailable
-            S-->>C: 503 PRICING_UNAVAILABLE, Retry-After 10, key stays bound without outcome
+            S-->>C: 503 PRICING_UNAVAILABLE, Retry-After 5, key stays bound without outcome
         end
     end
 ```
@@ -86,7 +86,7 @@ flowchart TD
     G -- inserted --> R201b["201 Created + Location"]
     G -- "key recorded first by a<br/>concurrent request" --> H["roll back own order"] --> C
     F -- "rejected<br/>WEIGHT_LIMIT_EXCEEDED, SAME_DAY_NOT_SUPPORTED" --> I["record REJECTED"] --> R422c["422 with rejection code"]
-    F -- "timeout, 5xx, invalid response,<br/>circuit open" --> R503["503 PRICING_UNAVAILABLE<br/>Retry-After 10, key bound without outcome"]
+    F -- "timeout, 5xx, invalid response,<br/>circuit open" --> R503["503 PRICING_UNAVAILABLE<br/>Retry-After 5, key bound without outcome"]
     F -- "4xx from Pricing" --> R500["500 INTERNAL_ERROR<br/>our bug, not retried"]
 ```
 
@@ -98,7 +98,7 @@ flowchart TD
 | Weight over 20 kg / same-day outside one postcode area | 422 `WEIGHT_LIMIT_EXCEEDED` / `SAME_DAY_NOT_SUPPORTED` | `REJECTED` record |
 | Country other than NL | 422 `UNSUPPORTED_COUNTRY` (Pricing not called) | `REJECTED` record |
 | Invalid input (postcode, weight ≤ 0, missing key, unknown delivery type) | 400 `VALIDATION_FAILED` | nothing |
-| Pricing timeout, 5xx, invalid response or circuit open | 503 `PRICING_UNAVAILABLE`, `Retry-After: 10` | the key stays bound to the request, without an outcome: the same request can retry; a different request with that key gets 409 |
+| Pricing timeout, 5xx, invalid response or circuit open | 503 `PRICING_UNAVAILABLE`, `Retry-After: 5` | the key stays bound to the request, without an outcome: the same request can retry; a different request with that key gets 409 |
 | Concurrent requests with one key | all get the outcome of the first one recorded | one order, one record |
 | GET unknown order / invalid ID | 404 `ORDER_NOT_FOUND` / 400 | — |
 
@@ -212,7 +212,7 @@ degraded; several Delivery Order instances run at once.
 | Database pooling | A HikariCP pool of 10 connections per Delivery Order instance. Transactions are short (one insert and one update) and never span the Pricing call, so even at peak only a few connections are busy at once. The pool limits how many instances can run: 10 × instances must stay below PostgreSQL's `max_connections` (100 by default). A request waits at most 2 s for a free connection (`connection-timeout`), so a slow database fails requests fast instead of holding them for Hikari's default 30 s. Pricing has no database. |
 | Timeouts | Connect 500 ms and read 2 s per Pricing call, with at most one retry, so a request waits for Pricing for about 4 s at most (ADR-0002). |
 | Threads | Delivery Order runs requests on virtual threads, so requests waiting for a slow Pricing do not use up a fixed thread pool. Pricing only calculates and never waits on another service, so it uses Tomcat's default thread pool. |
-| Back-pressure | The timeouts bound each wait, and the circuit breaker answers with an immediate 503 while Pricing is failing, instead of letting requests pile up. Clients get `Retry-After: 10`, the time the breaker stays open. |
+| Back-pressure | The timeouts bound each wait, and the circuit breaker answers with an immediate 503 while Pricing is failing, instead of letting requests pile up. Clients get `Retry-After: 5`. |
 | Horizontal scaling | Both services keep no state in memory: Delivery Order's state is in PostgreSQL, and Pricing has none. More instances can be added behind a load balancer; idempotency holds across instances because the database enforces it (ADR-0001). |
 
 ## Observability
