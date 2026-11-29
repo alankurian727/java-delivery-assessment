@@ -28,7 +28,7 @@ useful:
 
 **Circuit breaker** (Resilience4j), around the retry: opens when at least 50% of the last 20 calls failed (after at
 least 10 calls), fails fast for 10 s, then lets trial calls through. Business rejections and 4xx do not count as
-failures. One call counts once, however many attempts it made.
+failures. 
 
 **Response check:** the answer is trusted only if `requestId` matches, `eligible` is a boolean, and the total is EUR,
 non-negative and in whole cents. Anything else is an invalid response.
