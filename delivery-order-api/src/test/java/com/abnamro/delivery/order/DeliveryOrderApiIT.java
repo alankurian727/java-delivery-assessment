@@ -13,12 +13,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.client.WireMock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -201,13 +201,17 @@ class DeliveryOrderApiIT extends IntegrationTest {
   @Test
   void createsOneOrderForConcurrentRequestsWithTheSameKey() throws Exception {
     pricingAnswers(eligible("8.95"));
-    Callable<ResponseEntity<String>> request = () -> create("same-key", requestJson());
 
-    List<ResponseEntity<String>> responses;
+    List<ResponseEntity<String>> responses = new ArrayList<>();
     try (ExecutorService executor = Executors.newFixedThreadPool(10)) {
-      List<Future<ResponseEntity<String>>> futures =
-          executor.invokeAll(IntStream.range(0, 10).mapToObj(i -> request).toList());
-      responses = futures.stream().map(DeliveryOrderApiIT::resultOf).toList();
+      List<Callable<ResponseEntity<String>>> tasks = new ArrayList<>();
+      for (int i = 0; i < 10; i++) {
+        tasks.add(() -> create("same-key", requestJson()));
+      }
+      // invokeAll starts all 10 requests together on 10 threads and waits for every answer.
+      for (Future<ResponseEntity<String>> future : executor.invokeAll(tasks)) {
+        responses.add(future.get());
+      }
     }
 
     assertThat(responses)
@@ -220,15 +224,17 @@ class DeliveryOrderApiIT extends IntegrationTest {
   @Test
   void acceptsOnlyTheFirstOfConcurrentDifferentRequestsWithTheSameKey() throws Exception {
     pricingAnswers(eligible("8.95"));
-    List<Callable<ResponseEntity<String>>> requests =
-        IntStream.range(0, 10)
-            .<Callable<ResponseEntity<String>>>mapToObj(
-                i -> () -> create("same-key", requestJson("1012AB", 2000 + i, "NL")))
-            .toList();
 
-    List<ResponseEntity<String>> responses;
+    List<ResponseEntity<String>> responses = new ArrayList<>();
     try (ExecutorService executor = Executors.newFixedThreadPool(10)) {
-      responses = executor.invokeAll(requests).stream().map(DeliveryOrderApiIT::resultOf).toList();
+      List<Callable<ResponseEntity<String>>> tasks = new ArrayList<>();
+      for (int i = 0; i < 10; i++) {
+        int weight = 2000 + i; // a different body for each request, all with the same key
+        tasks.add(() -> create("same-key", requestJson("1012AB", weight, "NL")));
+      }
+      for (Future<ResponseEntity<String>> future : executor.invokeAll(tasks)) {
+        responses.add(future.get());
+      }
     }
 
     assertThat(responses)
@@ -391,14 +397,6 @@ class DeliveryOrderApiIT extends IntegrationTest {
   private String orderIdOf(ResponseEntity<String> response) {
     try {
       return json(response).get("orderId").asText();
-    } catch (Exception e) {
-      throw new IllegalStateException(e);
-    }
-  }
-
-  private static ResponseEntity<String> resultOf(Future<ResponseEntity<String>> future) {
-    try {
-      return future.get();
     } catch (Exception e) {
       throw new IllegalStateException(e);
     }
