@@ -39,8 +39,10 @@ stack. PostgreSQL data persists in the named volume.
 
 Compose creates PostgreSQL with the database `delivery`, the user `delivery` and the password `delivery-dev`.
 
-- This is a fixed, known value on purpose, for local development only. It is not a secret: PostgreSQL has no
-  published port, so only Delivery Order can reach it on the Compose network.
+- This is a fixed, known value on purpose, for local development only. It is not a secret: PostgreSQL is published
+  only on `127.0.0.1:5432`, so database tools on your own machine (such as DBeaver) can connect, but other machines
+  cannot. If PostgreSQL already runs on your machine, port 5432 is taken and Compose fails to start; stop it or change
+  the host port in `docker-compose.yaml`.
 - The value is listed in [`.env.example`](.env.example). Compose falls back to the same value, so
   `docker compose up` works without a `.env` file.
 - To use another password, copy `.env.example` to `.env` (git-ignored) and change it before the first startup. An
