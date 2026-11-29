@@ -55,6 +55,9 @@ For an optional local override, set `DELIVERY_DB_PASSWORD` in the shell or in a 
 
 ### Delivery Order
 
+[`delivery-order-api/sample-requests/`](delivery-order-api/sample-requests/) has `curl` commands for every scenario,
+each with its expected result.
+
 With the stack running, create an order (expect HTTP 201 with `"status":"CONFIRMED"`, a price of 8.95 and a
 `Location` header):
 
