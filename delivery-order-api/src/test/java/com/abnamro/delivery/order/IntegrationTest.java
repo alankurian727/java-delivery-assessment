@@ -15,44 +15,44 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 /**
- * Starts the whole application on a random port against a real PostgreSQL (Testcontainers, migrated by Flyway)
- * and a WireMock Pricing. Both are started once and shared by all integration tests, so the Spring context is
- * reused; each test starts from empty tables, no stubs and a closed circuit.
+ * Starts the whole application on a random port against a real PostgreSQL (Testcontainers, migrated
+ * by Flyway) and a WireMock Pricing. Both are started once and shared by all integration tests, so
+ * the Spring context is reused; each test starts from empty tables, no stubs and a closed circuit.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-// Spring Boot disables tracing in tests by default; enable it so trace propagation to Pricing is tested.
+// Spring Boot disables tracing in tests by default; enable it so trace propagation to Pricing is
+// tested.
 @AutoConfigureObservability(metrics = false)
 public abstract class IntegrationTest {
 
-    @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17");
+  @ServiceConnection
+  static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17");
 
-    protected static final WireMockServer PRICING = new WireMockServer(wireMockConfig().dynamicPort());
+  protected static final WireMockServer PRICING =
+      new WireMockServer(wireMockConfig().dynamicPort());
 
-    static {
-        POSTGRES.start();
-        PRICING.start();
-    }
+  static {
+    POSTGRES.start();
+    PRICING.start();
+  }
 
-    @DynamicPropertySource
-    static void pricingUrl(DynamicPropertyRegistry registry) {
-        registry.add("delivery.pricing.base-url", PRICING::baseUrl);
-    }
+  @DynamicPropertySource
+  static void pricingUrl(DynamicPropertyRegistry registry) {
+    registry.add("delivery.pricing.base-url", PRICING::baseUrl);
+  }
 
-    @Autowired
-    protected JdbcTemplate jdbc;
+  @Autowired protected JdbcTemplate jdbc;
 
-    @Autowired
-    private CircuitBreaker pricingCircuitBreaker;
+  @Autowired private CircuitBreaker pricingCircuitBreaker;
 
-    @BeforeEach
-    void startClean() {
-        jdbc.execute("TRUNCATE idempotency_record, delivery_order");
-        PRICING.resetAll();
-        pricingCircuitBreaker.reset();
-    }
+  @BeforeEach
+  void startClean() {
+    jdbc.execute("TRUNCATE idempotency_record, delivery_order");
+    PRICING.resetAll();
+    pricingCircuitBreaker.reset();
+  }
 
-    protected int count(String table) {
-        return jdbc.queryForObject("SELECT count(*) FROM " + table, Integer.class);
-    }
+  protected int count(String table) {
+    return jdbc.queryForObject("SELECT count(*) FROM " + table, Integer.class);
+  }
 }

@@ -21,6 +21,8 @@
         <springdoc.version>2.8.16</springdoc.version>
         <openapi-generator.version>7.12.0</openapi-generator.version>
         <mapstruct.version>1.6.3</mapstruct.version>
+        <spotless.version>3.10.0</spotless.version>
+        <google-java-format.version>1.34.1</google-java-format.version>
         <jacoco.version>0.8.12</jacoco.version>
         <contracts.dir>${project.basedir}/../docs/openapi</contracts.dir>
     </properties>
@@ -156,6 +158,29 @@
                         <phase>verify</phase>
                         <goals>
                             <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Formatting check (Google Java Format): mvn verify fails on unformatted code;
+                 mvn spotless:apply fixes it. -->
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <version>${spotless.version}</version>
+                <configuration>
+                    <java>
+                        <!-- Pinned: the formatter uses JDK compiler internals, so older versions fail on newer JDKs. -->
+                        <googleJavaFormat>
+                            <version>${google-java-format.version}</version>
+                        </googleJavaFormat>
+                        <removeUnusedImports/>
+                    </java>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>check</goal>
                         </goals>
                     </execution>
                 </executions>

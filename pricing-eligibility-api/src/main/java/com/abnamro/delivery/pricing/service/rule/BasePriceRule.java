@@ -18,28 +18,29 @@ import org.springframework.stereotype.Component;
 @Order(1)
 public class BasePriceRule implements PriceComponentRule {
 
-    private static final Logger log = LoggerFactory.getLogger(BasePriceRule.class);
+  private static final Logger log = LoggerFactory.getLogger(BasePriceRule.class);
 
-    private final Map<DeliveryType, BigDecimal> basePrices;
+  private final Map<DeliveryType, BigDecimal> basePrices;
 
-    public BasePriceRule(TariffProperties tariff) {
-        this.basePrices = tariff.basePrices();
+  public BasePriceRule(TariffProperties tariff) {
+    this.basePrices = tariff.basePrices();
+  }
+
+  @Override
+  public Optional<PriceComponent> calculate(Shipment shipment) {
+    BigDecimal configuredPrice = basePrices.get(shipment.deliveryType());
+    if (configuredPrice == null) {
+      throw new IllegalStateException("No base price configured for " + shipment.deliveryType());
     }
-
-    @Override
-    public Optional<PriceComponent> calculate(Shipment shipment) {
-        BigDecimal configuredPrice = basePrices.get(shipment.deliveryType());
-        if (configuredPrice == null) {
-            throw new IllegalStateException("No base price configured for " + shipment.deliveryType());
-        }
-        Money basePrice = new Money(configuredPrice);
-        log.atDebug().setMessage("Pricing rule evaluated")
-                .addKeyValue("event", "pricing.rule")
-                .addKeyValue("rule", "BasePriceRule")
-                .addKeyValue("result", "applied")
-                .addKeyValue("deliveryType", shipment.deliveryType())
-                .addKeyValue("amount", basePrice.amount())
-                .log();
-        return Optional.of(new PriceComponent(PriceComponentType.BASE_PRICE, basePrice));
-    }
+    Money basePrice = new Money(configuredPrice);
+    log.atDebug()
+        .setMessage("Pricing rule evaluated")
+        .addKeyValue("event", "pricing.rule")
+        .addKeyValue("rule", "BasePriceRule")
+        .addKeyValue("result", "applied")
+        .addKeyValue("deliveryType", shipment.deliveryType())
+        .addKeyValue("amount", basePrice.amount())
+        .log();
+    return Optional.of(new PriceComponent(PriceComponentType.BASE_PRICE, basePrice));
+  }
 }

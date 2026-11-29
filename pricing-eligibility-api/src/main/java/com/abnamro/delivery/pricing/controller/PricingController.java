@@ -12,19 +12,20 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class PricingController implements PricingApi {
 
-    private final PricingApiMapper mapper;
-    private final PricingEvaluationService pricingEvaluationService;
+  private final PricingApiMapper mapper;
+  private final PricingEvaluationService pricingEvaluationService;
 
-    public PricingController(PricingApiMapper mapper, PricingEvaluationService pricingEvaluationService) {
-        this.mapper = mapper;
-        this.pricingEvaluationService = pricingEvaluationService;
-    }
+  public PricingController(
+      PricingApiMapper mapper, PricingEvaluationService pricingEvaluationService) {
+    this.mapper = mapper;
+    this.pricingEvaluationService = pricingEvaluationService;
+  }
 
-    @Override
-    public ResponseEntity<PricingEvaluationResponse> evaluatePricing(
-            PricingEvaluationRequest pricingEvaluationRequest, String xCorrelationID) {
-        Shipment shipment = mapper.toShipment(pricingEvaluationRequest);
-        EvaluationResult result = pricingEvaluationService.evaluateShipment(shipment);
-        return ResponseEntity.ok(mapper.toResponse(result));
-    }
+  @Override
+  public ResponseEntity<PricingEvaluationResponse> evaluatePricing(
+      PricingEvaluationRequest pricingEvaluationRequest, String xCorrelationID) {
+    Shipment shipment = mapper.toShipment(pricingEvaluationRequest);
+    EvaluationResult result = pricingEvaluationService.evaluateShipment(shipment);
+    return ResponseEntity.ok(mapper.toResponse(result));
+  }
 }

@@ -14,12 +14,13 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class BasePriceRuleTest {
 
-    private final BasePriceRule rule = new BasePriceRule(tariff());
+  private final BasePriceRule rule = new BasePriceRule(tariff());
 
-    @ParameterizedTest
-    @CsvSource({"STANDARD,4.95", "NEXT_DAY,6.95", "SAME_DAY,11.95"})
-    void appliesBasePricePerDeliveryType(DeliveryType deliveryType, String expected) {
-        assertThat(rule.calculate(shipment("5611EM", "5611AB", 100, deliveryType)))
-                .contains(new PriceComponent(PriceComponentType.BASE_PRICE, new Money(new BigDecimal(expected))));
-    }
+  @ParameterizedTest
+  @CsvSource({"STANDARD,4.95", "NEXT_DAY,6.95", "SAME_DAY,11.95"})
+  void appliesBasePricePerDeliveryType(DeliveryType deliveryType, String expected) {
+    assertThat(rule.calculate(shipment("5611EM", "5611AB", 100, deliveryType)))
+        .contains(
+            new PriceComponent(PriceComponentType.BASE_PRICE, new Money(new BigDecimal(expected))));
+  }
 }

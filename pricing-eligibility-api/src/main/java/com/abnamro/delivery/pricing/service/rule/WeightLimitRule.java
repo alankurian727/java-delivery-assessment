@@ -14,28 +14,31 @@ import org.springframework.stereotype.Component;
 @Order(1)
 public class WeightLimitRule implements EligibilityRule {
 
-    private static final Logger log = LoggerFactory.getLogger(WeightLimitRule.class);
+  private static final Logger log = LoggerFactory.getLogger(WeightLimitRule.class);
 
-    private final long maxWeightInGrams;
+  private final long maxWeightInGrams;
 
-    public WeightLimitRule(TariffProperties tariff) {
-        this.maxWeightInGrams = tariff.maxWeightInGrams();
+  public WeightLimitRule(TariffProperties tariff) {
+    this.maxWeightInGrams = tariff.maxWeightInGrams();
+  }
+
+  @Override
+  public Optional<Rejection> check(Shipment shipment) {
+    boolean withinLimit = shipment.weightInGrams() <= maxWeightInGrams;
+    log.atDebug()
+        .setMessage("Pricing rule evaluated")
+        .addKeyValue("event", "pricing.rule")
+        .addKeyValue("rule", "WeightLimitRule")
+        .addKeyValue("result", withinLimit ? "passed" : "rejected")
+        .addKeyValue("weightInGrams", shipment.weightInGrams())
+        .addKeyValue("maxWeightInGrams", maxWeightInGrams)
+        .log();
+    if (withinLimit) {
+      return Optional.empty();
     }
-
-    @Override
-    public Optional<Rejection> check(Shipment shipment) {
-        boolean withinLimit = shipment.weightInGrams() <= maxWeightInGrams;
-        log.atDebug().setMessage("Pricing rule evaluated")
-                .addKeyValue("event", "pricing.rule")
-                .addKeyValue("rule", "WeightLimitRule")
-                .addKeyValue("result", withinLimit ? "passed" : "rejected")
-                .addKeyValue("weightInGrams", shipment.weightInGrams())
-                .addKeyValue("maxWeightInGrams", maxWeightInGrams)
-                .log();
-        if (withinLimit) {
-            return Optional.empty();
-        }
-        return Optional.of(new Rejection(RejectionCode.WEIGHT_LIMIT_EXCEEDED,
-                "The maximum supported parcel weight is " + maxWeightInGrams + " grams."));
-    }
+    return Optional.of(
+        new Rejection(
+            RejectionCode.WEIGHT_LIMIT_EXCEEDED,
+            "The maximum supported parcel weight is " + maxWeightInGrams + " grams."));
+  }
 }

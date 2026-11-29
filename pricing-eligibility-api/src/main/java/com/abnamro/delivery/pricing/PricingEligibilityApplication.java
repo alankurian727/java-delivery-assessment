@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 @ConfigurationPropertiesScan
 public class PricingEligibilityApplication {
 
-    public static void main(String[] args) {
-        SpringApplication.run(PricingEligibilityApplication.class, args);
-    }
+  public static void main(String[] args) {
+    SpringApplication.run(PricingEligibilityApplication.class, args);
+  }
 }
