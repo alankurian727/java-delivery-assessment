@@ -40,10 +40,8 @@ request without an outcome (ADR-0001), so the client retries the same request wi
 **Threads and back-pressure:**
 
 - Requests run on virtual threads, so requests waiting for Pricing do not exhaust request threads.
-- No transaction or database connection is held during the Pricing call; the HikariCP pool of 10 per instance only
-  serves short transactions.
-- No client-side bulkhead: the timeouts bound each wait and the circuit breaker sheds load during an outage. Protecting
-  Pricing's capacity is Pricing's own job (Tomcat limits or a gateway).
+- No transaction or database connection is held during the Pricing call
+- No client-side bulkhead: the timeouts bound each wait and the circuit breaker sheds load during an outage.
 - Instances are stateless; state lives in PostgreSQL, so Delivery Order scales horizontally.
 
 ## Alternatives considered
