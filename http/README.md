@@ -1,26 +1,18 @@
-# HTTP Client collections
+# HTTP requests
 
-Requests with tests for both APIs, in the [HTTP Client](https://www.jetbrains.com/help/idea/http-client-in-product-code-editor.html)
-format of IntelliJ IDEA.
+Plain HTTP requests for both APIs, one file per API. They use only the common `.http` format, so they run in
+IntelliJ IDEA, VS Code (REST Client or httpyac extension) and other `.http` clients.
 
 | File | Contents |
 | --- | --- |
-| `delivery-order-api.http` | Create and retrieve orders, business rejections, invalid requests, retrieval errors, health |
+| `delivery-order-api.http` | Create and retrieve orders, idempotency (repeat and conflict), business rejections, invalid requests, retrieval errors, health |
 | `pricing-eligibility-api.http` | Eligible evaluations, business rejections, invalid requests, health |
-| `http-client.env.json` | Environment `local`: `deliveryOrderBaseUrl` (`http://localhost:8080`), `pricingBaseUrl` (`http://localhost:8081`), `correlationId` |
 
-**Use:** start the stack (`docker compose up --build --wait`), open a `.http` file in IntelliJ IDEA, select the
-`local` environment, and run a single request or all requests in the file.
+**Use:** start the stack (`docker compose up --build --wait`), open a file and send the requests one by one.
 
-- Every request has tests for the expected status code and body; the results appear in the Services tool window.
-- In `delivery-order-api.http`, the requests in "1. Create and retrieve" run in order: "create order" generates a new
-  `idempotencyKey` and stores the created `orderId`, which the next requests reuse. The other requests generate a new
-  key each time.
-- Pricing requests use a new `requestId` each time.
+- Each request has an `# Expected:` comment with the response it should get.
+- The base URL is set at the top of each file (`@baseUrl`).
+- Run "Create order" first, then paste its `orderId` into `@orderId` at the top of the file to run "Get order".
+- The `Idempotency-Key` values are fixed examples: sending a request again returns the same result. To create a new
+  order, change the key.
 - All test data is fictional.
-
-To run from the command line with JetBrains' [`ijhttp`](https://www.jetbrains.com/help/idea/http-client-cli.html) runner:
-
-```sh
-ijhttp --env-file http/http-client.env.json --env local http/delivery-order-api.http http/pricing-eligibility-api.http
-```

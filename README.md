@@ -78,11 +78,10 @@ Retrieve the order with the ID from the `Location` header:
 curl -s http://localhost:8080/api/v1/delivery-orders/<orderId>
 ```
 
-### HTTP Client
+### HTTP requests
 
-[`http/`](http/) has an HTTP Client collection (`.http` file) for each API and a `local` environment, covering the
-same scenarios with tests for every response. Run them in IntelliJ IDEA or with JetBrains' `ijhttp` command-line
-runner. See [`http/README.md`](http/README.md).
+[`http/`](http/) has a `.http` file for each API with the same scenarios, each with the response to expect. They run in
+IntelliJ IDEA, VS Code and other `.http` clients. See [`http/README.md`](http/README.md).
 
 ### Pricing & Eligibility
 
