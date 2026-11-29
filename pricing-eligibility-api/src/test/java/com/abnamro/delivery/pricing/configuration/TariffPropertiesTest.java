@@ -48,6 +48,27 @@ class TariffPropertiesTest {
   }
 
   @Test
+  void rejectsAWeightSurchargeWithMoreThanTwoDecimals() {
+    TariffProperties tariff =
+        withWeightBands(List.of(new WeightBand(2000, new BigDecimal("2.505")), band(20000)));
+
+    assertThat(violations(tariff)).contains("weightBands[0].surcharge");
+  }
+
+  @Test
+  void rejectsAnUrbanSurchargeWithMoreThanTwoDecimals() {
+    TariffProperties t = TestData.tariff();
+    TariffProperties tariff =
+        new TariffProperties(
+            t.basePrices(),
+            t.maxWeightInGrams(),
+            t.weightBands(),
+            new UrbanArea("1000AA", "1099ZZ", new BigDecimal("1.005")));
+
+    assertThat(violations(tariff)).contains("urbanArea.surcharge");
+  }
+
+  @Test
   void rejectsDescendingWeightBands() {
     TariffProperties tariff = withWeightBands(List.of(band(5000), band(2000), band(20000)));
 
