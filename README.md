@@ -178,6 +178,8 @@ Items marked *proposal* are not implemented in this assessment.
 - The urban-area surcharge applies when the origin or the destination postal code is in 1000AA–1099ZZ, and it is
   charged once when both are.
 - Prices are in whole euro cents, so an amount has at most two decimal places.
+- Clients submit parcel weight as a positive integer in grams, because the tariff bands are defined in whole grams and no
+  rounding rule is specified.
 - Only confirmed deliveries are stored as orders and can be retrieved with `GET`. A rejected request, or one made while
   Pricing is unavailable, gets its status in the response to the `POST`, but is not stored as an order.
 - An `Idempotency-Key` can be any value of 1 to 128 printable ASCII characters without spaces. It is case-sensitive and
