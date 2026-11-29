@@ -31,8 +31,7 @@ public record TariffProperties(
         @Valid @NotNull UrbanArea urbanArea) {
 
     /** Surcharge for weights up to and including upToGrams. */
-    public record WeightBand(@Positive long upToGrams, @NotNull @PositiveOrZero BigDecimal surcharge) {
-    }
+    public record WeightBand(@Positive long upToGrams, @NotNull @PositiveOrZero BigDecimal surcharge) {}
 
     /** Postal-code range (inclusive) that receives the urban-area surcharge. */
     public record UrbanArea(@NotBlank String from, @NotBlank String to, @NotNull @PositiveOrZero BigDecimal surcharge) {

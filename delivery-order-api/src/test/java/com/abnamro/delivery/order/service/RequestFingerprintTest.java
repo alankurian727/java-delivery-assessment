@@ -32,9 +32,11 @@ class RequestFingerprintTest {
     }
 
     private static OrderRequest request(String senderPostalCode, String senderCountry, long weightInGrams) {
-        return new OrderRequest("CUSTOMER-TEST-001",
+        return new OrderRequest(
+                "CUSTOMER-TEST-001",
                 new Party("Test Sender", PostalCode.of(senderPostalCode), senderCountry),
                 new Party("Test Recipient", PostalCode.of("5611EM"), "NL"),
-                weightInGrams, DeliveryType.NEXT_DAY);
+                weightInGrams,
+                DeliveryType.NEXT_DAY);
     }
 }

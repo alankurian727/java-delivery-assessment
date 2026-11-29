@@ -14,7 +14,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.abnamro.delivery.order.domain.DeliveryOrder;
-import com.abnamro.delivery.order.domain.DeliveryType;
 import com.abnamro.delivery.order.domain.Money;
 import com.abnamro.delivery.order.exception.DeliveryRejectedException;
 import com.abnamro.delivery.order.exception.OrderNotFoundException;
@@ -44,13 +43,18 @@ class DeliveryOrderServiceTest {
     private final IdempotencyService idempotencyService = mock(IdempotencyService.class);
     private final PricingClient pricingClient = mock(PricingClient.class);
     private final DeliveryOrderRepository orderRepository = mock(DeliveryOrderRepository.class);
-    private final DeliveryOrderService service = new DeliveryOrderService(idempotencyService, pricingClient,
-            orderRepository, new TransactionTemplate(mock(PlatformTransactionManager.class)), new RequestFingerprint(new ObjectMapper()),
+    private final DeliveryOrderService service = new DeliveryOrderService(
+            idempotencyService,
+            pricingClient,
+            orderRepository,
+            new TransactionTemplate(mock(PlatformTransactionManager.class)),
+            new RequestFingerprint(new ObjectMapper()),
             Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void createsAnOrderWhenPricingSaysEligible() {
-        when(pricingClient.evaluate(any(), any())).thenAnswer(call -> PricingDecision.eligible(call.getArgument(0), PRICE));
+        when(pricingClient.evaluate(any(), any()))
+                .thenAnswer(call -> PricingDecision.eligible(call.getArgument(0), PRICE));
         when(orderRepository.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
 
         DeliveryOrder order = service.createOrder(KEY, orderRequest());
@@ -76,7 +80,8 @@ class DeliveryOrderServiceTest {
     void rejectsAnUnsupportedCountryWithoutCallingPricing() {
         assertThatThrownBy(() -> service.createOrder(KEY, orderRequest("BE")))
                 .isInstanceOf(DeliveryRejectedException.class)
-                .extracting("rejectionCode").isEqualTo("UNSUPPORTED_COUNTRY");
+                .extracting("rejectionCode")
+                .isEqualTo("UNSUPPORTED_COUNTRY");
 
         verify(idempotencyService).recordRejection(eq(KEY), eq("UNSUPPORTED_COUNTRY"));
         verifyNoInteractions(pricingClient);
@@ -89,7 +94,8 @@ class DeliveryOrderServiceTest {
 
         assertThatThrownBy(() -> service.createOrder(KEY, orderRequest()))
                 .isInstanceOf(DeliveryRejectedException.class)
-                .extracting("rejectionCode").isEqualTo("WEIGHT_LIMIT_EXCEEDED");
+                .extracting("rejectionCode")
+                .isEqualTo("WEIGHT_LIMIT_EXCEEDED");
 
         verify(idempotencyService).recordRejection(eq(KEY), eq("WEIGHT_LIMIT_EXCEEDED"));
         verify(orderRepository, never()).saveAndFlush(any());
@@ -112,10 +118,10 @@ class DeliveryOrderServiceTest {
         UUID winnerOrderId = UUID.randomUUID();
         when(idempotencyService.bindOrFindOutcome(eq(KEY), anyString())).thenReturn(Optional.empty());
         when(idempotencyService.findOutcome(eq(KEY), anyString())).thenReturn(Optional.of(winnerOrderId));
-        when(pricingClient.evaluate(any(), any())).thenAnswer(call -> PricingDecision.eligible(call.getArgument(0), PRICE));
+        when(pricingClient.evaluate(any(), any()))
+                .thenAnswer(call -> PricingDecision.eligible(call.getArgument(0), PRICE));
         when(orderRepository.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
-        doThrow(new OutcomeAlreadyRecordedException())
-                .when(idempotencyService).recordConfirmation(eq(KEY), any());
+        doThrow(new OutcomeAlreadyRecordedException()).when(idempotencyService).recordConfirmation(eq(KEY), any());
         when(orderRepository.findById(winnerOrderId)).thenReturn(Optional.of(storedOrder(winnerOrderId)));
 
         DeliveryOrder order = service.createOrder(KEY, orderRequest());

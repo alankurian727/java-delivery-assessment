@@ -38,9 +38,13 @@ public class DeliveryOrderService {
     private final RequestFingerprint requestFingerprint;
     private final Clock clock;
 
-    public DeliveryOrderService(IdempotencyService idempotencyService, PricingClient pricingClient,
-                                DeliveryOrderRepository orderRepository, TransactionTemplate transactionTemplate,
-                                RequestFingerprint requestFingerprint, Clock clock) {
+    public DeliveryOrderService(
+            IdempotencyService idempotencyService,
+            PricingClient pricingClient,
+            DeliveryOrderRepository orderRepository,
+            TransactionTemplate transactionTemplate,
+            RequestFingerprint requestFingerprint,
+            Clock clock) {
         this.idempotencyService = idempotencyService;
         this.pricingClient = pricingClient;
         this.orderRepository = orderRepository;
@@ -59,7 +63,8 @@ public class DeliveryOrderService {
             return evaluateNewOrder(idempotencyKey, request);
         } catch (OutcomeAlreadyRecordedException e) {
             // A concurrent request with the same key decided it first: answer with that outcome.
-            return idempotencyService.findOutcome(idempotencyKey, fingerprint)
+            return idempotencyService
+                    .findOutcome(idempotencyKey, fingerprint)
                     .map(this::retrieveOrder)
                     .orElseThrow(() -> new IllegalStateException("Recorded outcome not found"));
         }
@@ -78,7 +83,8 @@ public class DeliveryOrderService {
             pricingDecision = pricingClient.evaluate(pricingRequestId, request);
         } catch (PricingUnavailableException e) {
             // No outcome is recorded: the same request can retry with the same key; a different one gets 409.
-            log.atWarn().setMessage("Order not created: Pricing unavailable")
+            log.atWarn()
+                    .setMessage("Order not created: Pricing unavailable")
                     .addKeyValue("event", "order.pricing_unavailable")
                     .addKeyValue("pricingRequestId", pricingRequestId)
                     .addKeyValue("reason", e.getReason())
@@ -93,7 +99,8 @@ public class DeliveryOrderService {
         }
 
         DeliveryOrder order = confirmOrder(idempotencyKey, request, pricingDecision);
-        log.atInfo().setMessage("Order created")
+        log.atInfo()
+                .setMessage("Order created")
                 .addKeyValue("event", "order.created")
                 .addKeyValue("orderId", order.id())
                 .addKeyValue("pricingRequestId", pricingRequestId)
@@ -122,13 +129,15 @@ public class DeliveryOrderService {
 
     /** Reads the stored order; the confirmed price never changes, and Pricing is not called. */
     public DeliveryOrder retrieveOrder(UUID orderId) {
-        return orderRepository.findById(orderId)
+        return orderRepository
+                .findById(orderId)
                 .map(DeliveryOrderEntity::toDomain)
                 .orElseThrow(OrderNotFoundException::new);
     }
 
     private static void logRejection(String rejectionCode, UUID pricingRequestId) {
-        var logEntry = log.atInfo().setMessage("Order not created: delivery rejected")
+        var logEntry = log.atInfo()
+                .setMessage("Order not created: delivery rejected")
                 .addKeyValue("event", "order.rejected")
                 .addKeyValue("rejectionCode", rejectionCode);
         if (pricingRequestId != null) {

@@ -51,7 +51,8 @@ class IdempotencyServiceTest {
     void differentRequestOnABoundUndecidedKeyIsAConflict() {
         bound(record("other-fingerprint", null, null, null));
 
-        assertThatThrownBy(() -> service.bindOrFindOutcome(KEY, FINGERPRINT)).isInstanceOf(IdempotencyConflictException.class);
+        assertThatThrownBy(() -> service.bindOrFindOutcome(KEY, FINGERPRINT))
+                .isInstanceOf(IdempotencyConflictException.class);
     }
 
     @Test
@@ -68,14 +69,16 @@ class IdempotencyServiceTest {
 
         assertThatThrownBy(() -> service.bindOrFindOutcome(KEY, FINGERPRINT))
                 .isInstanceOf(DeliveryRejectedException.class)
-                .extracting("rejectionCode").isEqualTo("WEIGHT_LIMIT_EXCEEDED");
+                .extracting("rejectionCode")
+                .isEqualTo("WEIGHT_LIMIT_EXCEEDED");
     }
 
     @Test
     void differentRequestOnADecidedKeyIsAConflict() {
         bound(record("other-fingerprint", IdempotencyOutcome.CONFIRMED, null, UUID.randomUUID()));
 
-        assertThatThrownBy(() -> service.bindOrFindOutcome(KEY, FINGERPRINT)).isInstanceOf(IdempotencyConflictException.class);
+        assertThatThrownBy(() -> service.bindOrFindOutcome(KEY, FINGERPRINT))
+                .isInstanceOf(IdempotencyConflictException.class);
     }
 
     @Test
@@ -100,7 +103,8 @@ class IdempotencyServiceTest {
 
     @Test
     void recordsARejection() {
-        when(recordRepository.recordOutcome(KEY, "REJECTED", "UNSUPPORTED_COUNTRY", null)).thenReturn(1);
+        when(recordRepository.recordOutcome(KEY, "REJECTED", "UNSUPPORTED_COUNTRY", null))
+                .thenReturn(1);
 
         service.recordRejection(KEY, "UNSUPPORTED_COUNTRY");
 
@@ -121,8 +125,8 @@ class IdempotencyServiceTest {
         when(recordRepository.findById(KEY)).thenReturn(Optional.of(record));
     }
 
-    private static IdempotencyRecordEntity record(String fingerprint, IdempotencyOutcome outcome,
-                                                  String rejectionCode, UUID orderId) {
+    private static IdempotencyRecordEntity record(
+            String fingerprint, IdempotencyOutcome outcome, String rejectionCode, UUID orderId) {
         IdempotencyRecordEntity record = mock(IdempotencyRecordEntity.class);
         when(record.getRequestFingerprint()).thenReturn(fingerprint);
         when(record.getOutcome()).thenReturn(outcome);

@@ -24,7 +24,8 @@ class TariffPropertiesTest {
 
     private static final BigDecimal ONE = new BigDecimal("1.00");
 
-    private final Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+    private final Validator validator =
+            Validation.buildDefaultValidatorFactory().getValidator();
 
     @Test
     void acceptsTheAssignmentTariff() {
@@ -86,14 +87,16 @@ class TariffPropertiesTest {
                         "pricing.tariff.urban-area.from=1000AA",
                         "pricing.tariff.urban-area.to=1099ZZ",
                         "pricing.tariff.urban-area.surcharge=1.00")
-                .run(context -> assertThat(context).hasFailed()
-                        .getFailure().rootCause().hasMessageContaining("weightBandsStrictlyAscending"));
+                .run(context -> assertThat(context)
+                        .hasFailed()
+                        .getFailure()
+                        .rootCause()
+                        .hasMessageContaining("weightBandsStrictlyAscending"));
     }
 
     @Configuration
     @EnableConfigurationProperties(TariffProperties.class)
-    static class TariffConfiguration {
-    }
+    static class TariffConfiguration {}
 
     private Set<String> violations(TariffProperties tariff) {
         return validator.validate(tariff).stream()
@@ -118,6 +121,7 @@ class TariffPropertiesTest {
 
     private static TariffProperties withUrbanArea(String from, String to) {
         TariffProperties t = TestData.tariff();
-        return new TariffProperties(t.basePrices(), t.maxWeightInGrams(), t.weightBands(), new UrbanArea(from, to, ONE));
+        return new TariffProperties(
+                t.basePrices(), t.maxWeightInGrams(), t.weightBands(), new UrbanArea(from, to, ONE));
     }
 }
