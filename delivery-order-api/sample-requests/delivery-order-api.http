@@ -259,6 +259,31 @@ Content-Type: application/json
   "deliveryType": "NEXT_DAY"
 }
 
+### Invalid request: several invalid fields at once
+# Expected: 400, code VALIDATION_FAILED, with one violation per broken rule:
+#   customerReference (empty: 2 violations), sender.postalCode, recipient.name (missing),
+#   recipient.countryCode, parcel.weightInGrams
+POST {{baseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: example-invalid-many
+
+{
+  "customerReference": "",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "0123AB",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "postalCode": "5611EM",
+    "countryCode": "N1"
+  },
+  "parcel": {
+    "weightInGrams": 0
+  },
+  "deliveryType": "NEXT_DAY"
+}
+
 ### Unknown order
 # Expected: 404, code ORDER_NOT_FOUND
 GET {{baseUrl}}/api/v1/delivery-orders/00000000-0000-4000-8000-000000000000
