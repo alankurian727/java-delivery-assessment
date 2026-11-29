@@ -8,9 +8,7 @@
   **never produce a false confirmation**.
 - Performance assumptions: 25 requests/s normally, 150 at peak; Pricing answers in 50–150 ms normally and 2–5 s when
   degraded; several Delivery Order instances run at once.
-- The assignment asks for timeouts, bounded retries (never for validation failures or business rejections), and an
-  explanation of threads, back-pressure and scaling.
-
+- The assignment asks for timeouts, bounded retries (never for validation failures or business rejections)
 ## Decision
 
 **Timeouts** (`RestClient` with the JDK `HttpClient`): connect 500 ms, read 2 s, per attempt. Slower than 2 s counts
