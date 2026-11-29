@@ -29,10 +29,6 @@ Each service's `pom.xml` runs `openapi-generator-maven-plugin` against this fold
 - Retryable responses (503) carry a Retry-After header.
 - Money is represented as a JSON number, mapped to BigDecimal in Java. Enforce at most two decimal places in application validation and monetary calculations. The schemas deliberately omit fractional multipleOf to avoid floating-point validator inconsistencies. No float/double calculations.
 
-## Pricing assumption to confirm
-
-The assignment's illustrative NEXT_DAY breakdown differs from its explicit tariff table. Follow the table: EUR 6.95 base + EUR 1.00 weight surcharge for 2,750 g + EUR 1.00 urban-area surcharge = EUR 8.95. No separate NEXT_DAY surcharge is added. The urban-area surcharge applies if either endpoint is in 1000AA–1099ZZ. The assignment's example rules out destination-only pricing: only the origin (1012AB) is urban there, and the total is still EUR 8.95. Assume the surcharge is charged once when both endpoints are urban; this remains to confirm with the assessor.
-
 ## Scope
 
 These are contract-first business API definitions, not an implementation. Spring Boot Actuator management endpoints are separate; production authentication and authorization are not specified in these local assessment contracts.
