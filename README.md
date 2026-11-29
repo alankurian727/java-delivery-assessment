@@ -11,6 +11,8 @@ when it is eligible.
 
 - [Architecture](docs/architecture.md): request flow, business scenarios, retries and circuit breaker, concurrency and
   the data model, with diagrams.
+- [Decision records](docs/decisions/): the main design decisions (ADR-0001 to ADR-0006), with the alternatives
+  considered.
 - [API contracts](docs/openapi/): OpenAPI definitions both services generate their code from.
 - [Improvements](docs/improvements/): [deployment](docs/improvements/deployment.md),
   [production authentication and authorisation](docs/improvements/authentication.md), and
@@ -253,8 +255,7 @@ Netherlands) applies. Items marked *proposal* are not implemented in this assess
   provider, checking scopes per endpoint, and Delivery Order would call Pricing with its own client-credentials
   token. Idempotency keys, global today, would then be scoped per client. See
   [production authentication and authorisation](docs/improvements/authentication.md).
-- **Not implemented:** authentication (see above), the idempotency record clean-up job, exporting traces to a tracing backend
-  (trace and span IDs are logged and propagated, but spans are not sent anywhere), and Markdown copies of the
-  decision records in `docs/decisions/`.
+- **Not implemented:** authentication (see above), the idempotency record clean-up job, and exporting traces to a
+  tracing backend (trace and span IDs are logged and propagated, but spans are not sent anywhere).
 - **Database changes:** the schema is a single Flyway migration. If you ran an earlier version locally, recreate the
   database with `docker compose down -v`.

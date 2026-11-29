@@ -23,7 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Creates orders following ADR-0003: an order is created only when Pricing returns an eligible,
  * valid evaluation. The Idempotency-Key is bound to the request when it is first received, and its
- * outcome is recorded once (ADR-0010). When Pricing is unavailable the key stays bound without an
+ * outcome is recorded once (ADR-0001). When Pricing is unavailable the key stays bound without an
  * outcome, so only the same request can retry it.
  */
 @Service
