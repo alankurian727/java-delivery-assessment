@@ -1,6 +1,6 @@
 package com.abnamro.delivery.order;
 
-import static com.abnamro.delivery.order.fixture.TestOrders.requestJson;
+import static com.abnamro.delivery.order.fixture.TestData.requestJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.matching;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;

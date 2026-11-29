@@ -1,6 +1,6 @@
 package com.abnamro.delivery.order.service;
 
-import static com.abnamro.delivery.order.fixture.TestOrders.orderRequest;
+import static com.abnamro.delivery.order.fixture.TestData.orderRequest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;

@@ -6,9 +6,9 @@ import com.abnamro.delivery.order.domain.Party;
 import com.abnamro.delivery.order.domain.PostalCode;
 
 /** Fictional test data only: no real names or addresses. */
-public final class TestOrders {
+public final class TestData {
 
-  private TestOrders() {}
+  private TestData() {}
 
   public static OrderRequest orderRequest(String recipientCountry) {
     return new OrderRequest(

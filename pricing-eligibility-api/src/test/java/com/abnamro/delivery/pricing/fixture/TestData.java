@@ -11,7 +11,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** The assignment's tariff (same values as application.yml) and a shipment builder for tests. */
+/**
+ * The assignment's tariff (same values as application.yml) and a shipment builder for tests.
+ * Fictional test data only: no real names or addresses.
+ */
 public final class TestData {
 
   public static final UUID REQUEST_ID = UUID.fromString("7cb82db3-fe9a-49e1-a0f9-fdeae2455869");
