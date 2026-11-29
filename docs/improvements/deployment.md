@@ -17,7 +17,8 @@ repository yet.
 - **Build once, deploy many:** each commit to `main` produces one image per service, tagged with the Git commit SHA. The
   same image is promoted unchanged from test to production; only configuration differs per environment.
 - **One pipeline per service:** a pipeline runs only when its service's folder or contract in `docs/openapi/` changes,
-  so the services stay independently deployable.
+  and builds that service with its own Maven wrapper and POM, never the root POM, so the services stay independently
+  deployable. The checkout still includes `docs/openapi/`, because each service generates its code from it.
 - **Trunk-based:** short-lived branches, a reviewed pull request with green checks, then merge to `main`.
 
 ### Pipeline

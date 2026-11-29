@@ -166,11 +166,11 @@ and fails on unformatted code. Fix it with:
 ./mvnw -pl delivery-order-api,pricing-eligibility-api spotless:apply
 ```
 
-The root POM and wrapper provide a convenience build for local development.
-Each service owns its POM, produces a separate executable JAR, and has its own
-Dockerfile. For production, build, version, and deploy each service's artifact
-separately. Configure PostgreSQL and the Pricing endpoint for Delivery Order in
-the deployment environment.
+**The root POM is only a convenience** for building and testing both services with one command during development and
+review. It is not a parent POM and is never released. Each service owns its POM and Maven wrapper, produces its own
+executable JAR and has its own Dockerfile. In production, each service is built with its own wrapper and POM, and
+versioned and deployed separately; the root POM is not used. Configure PostgreSQL and the Pricing endpoint for
+Delivery Order in the deployment environment.
 
 To build either service independently, point its wrapper at its own POM:
 

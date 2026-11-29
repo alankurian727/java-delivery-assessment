@@ -4,6 +4,12 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
+    <!--
+      Convenience build only: builds and tests both services with one command for local development and review.
+      It is not a parent POM and is never released. Each service has its own POM and Maven wrapper, and a production
+      pipeline builds, versions and deploys each service with those, independently of the other.
+    -->
+
     <groupId>com.abnamro.delivery</groupId>
     <artifactId>java-delivery-assessment</artifactId>
     <version>0.0.1-SNAPSHOT</version>
