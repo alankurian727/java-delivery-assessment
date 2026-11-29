@@ -78,10 +78,11 @@ Retrieve the order with the ID from the `Location` header:
 curl -s http://localhost:8080/api/v1/delivery-orders/<orderId>
 ```
 
-### Postman
+### HTTP Client
 
-[`postman/`](postman/) has a Postman collection for each API and a **Local** environment, covering the same
-scenarios with tests for every response. See [`postman/README.md`](postman/README.md).
+[`http/`](http/) has an HTTP Client collection (`.http` file) for each API and a `local` environment, covering the
+same scenarios with tests for every response. Run them in IntelliJ IDEA or with JetBrains' `ijhttp` command-line
+runner. See [`http/README.md`](http/README.md).
 
 ### Pricing & Eligibility
 

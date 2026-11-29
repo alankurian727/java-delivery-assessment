@@ -1,0 +1,266 @@
+# Pricing & Eligibility API: requests with tests for the IntelliJ HTTP Client (or the ijhttp command-line runner).
+# Select the "local" environment from http-client.env.json. Every request uses a new requestId. All test data is fictional.
+
+### 1. Eligible (200): assignment example: NEXT_DAY 2,750 g, urban origin
+POST {{pricingBaseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+X-Correlation-ID: {{correlationId}}
+
+{
+  "requestId": "{{$random.uuid}}",
+  "originPostalCode": "1012 AB",
+  "destinationPostalCode": "5611EM",
+  "weightInGrams": 2750,
+  "deliveryType": "NEXT_DAY"
+}
+
+> {%
+  client.test("HTTP 200", function () {
+    client.assert(response.status === 200, "Expected 200, got " + response.status);
+  });
+  client.test("Eligible, price 8.95", function () {
+    client.assert(response.body.eligible === true, "Not eligible");
+    client.assert(response.body.price.amount === 8.95, "Price was " + response.body.price.amount);
+    client.assert(response.body.price.currency === "EUR", "Currency was " + response.body.price.currency);
+  });
+%}
+
+### 1. Eligible (200): STANDARD 2,000 g, no surcharges
+POST {{pricingBaseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+X-Correlation-ID: {{correlationId}}
+
+{
+  "requestId": "{{$random.uuid}}",
+  "originPostalCode": "5611EM",
+  "destinationPostalCode": "3011AB",
+  "weightInGrams": 2000,
+  "deliveryType": "STANDARD"
+}
+
+> {%
+  client.test("HTTP 200", function () {
+    client.assert(response.status === 200, "Expected 200, got " + response.status);
+  });
+  client.test("Eligible, price 4.95", function () {
+    client.assert(response.body.eligible === true, "Not eligible");
+    client.assert(response.body.price.amount === 4.95, "Price was " + response.body.price.amount);
+    client.assert(response.body.price.currency === "EUR", "Currency was " + response.body.price.currency);
+  });
+%}
+
+### 1. Eligible (200): STANDARD 20,000 g, heaviest eligible
+POST {{pricingBaseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+X-Correlation-ID: {{correlationId}}
+
+{
+  "requestId": "{{$random.uuid}}",
+  "originPostalCode": "5611EM",
+  "destinationPostalCode": "3011AB",
+  "weightInGrams": 20000,
+  "deliveryType": "STANDARD"
+}
+
+> {%
+  client.test("HTTP 200", function () {
+    client.assert(response.status === 200, "Expected 200, got " + response.status);
+  });
+  client.test("Eligible, price 9.95", function () {
+    client.assert(response.body.eligible === true, "Not eligible");
+    client.assert(response.body.price.amount === 9.95, "Price was " + response.body.price.amount);
+    client.assert(response.body.price.currency === "EUR", "Currency was " + response.body.price.currency);
+  });
+%}
+
+### 1. Eligible (200): both postal codes urban
+POST {{pricingBaseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+X-Correlation-ID: {{correlationId}}
+
+{
+  "requestId": "{{$random.uuid}}",
+  "originPostalCode": "1012AB",
+  "destinationPostalCode": "1099ZZ",
+  "weightInGrams": 500,
+  "deliveryType": "STANDARD"
+}
+
+> {%
+  client.test("HTTP 200", function () {
+    client.assert(response.status === 200, "Expected 200, got " + response.status);
+  });
+  client.test("Eligible, price 5.95", function () {
+    client.assert(response.body.eligible === true, "Not eligible");
+    client.assert(response.body.price.amount === 5.95, "Price was " + response.body.price.amount);
+    client.assert(response.body.price.currency === "EUR", "Currency was " + response.body.price.currency);
+  });
+%}
+
+### 1. Eligible (200): SAME_DAY within one area
+POST {{pricingBaseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+X-Correlation-ID: {{correlationId}}
+
+{
+  "requestId": "{{$random.uuid}}",
+  "originPostalCode": "1012AB",
+  "destinationPostalCode": "1012XY",
+  "weightInGrams": 15000,
+  "deliveryType": "SAME_DAY"
+}
+
+> {%
+  client.test("HTTP 200", function () {
+    client.assert(response.status === 200, "Expected 200, got " + response.status);
+  });
+  client.test("Eligible, price 17.95", function () {
+    client.assert(response.body.eligible === true, "Not eligible");
+    client.assert(response.body.price.amount === 17.95, "Price was " + response.body.price.amount);
+    client.assert(response.body.price.currency === "EUR", "Currency was " + response.body.price.currency);
+  });
+%}
+
+### 2. Business rejection (200, eligible: false): weight above 20,000 g
+POST {{pricingBaseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+X-Correlation-ID: {{correlationId}}
+
+{
+  "requestId": "{{$random.uuid}}",
+  "originPostalCode": "5611EM",
+  "destinationPostalCode": "3011AB",
+  "weightInGrams": 20001,
+  "deliveryType": "STANDARD"
+}
+
+> {%
+  client.test("HTTP 200", function () {
+    client.assert(response.status === 200, "Expected 200, got " + response.status);
+  });
+  client.test("Not eligible: WEIGHT_LIMIT_EXCEEDED", function () {
+    client.assert(response.body.eligible === false, "Was eligible");
+    client.assert(response.body.rejectionCode === "WEIGHT_LIMIT_EXCEEDED", "Code was " + response.body.rejectionCode);
+  });
+%}
+
+### 2. Business rejection (200, eligible: false): SAME_DAY between different areas
+POST {{pricingBaseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+X-Correlation-ID: {{correlationId}}
+
+{
+  "requestId": "{{$random.uuid}}",
+  "originPostalCode": "5611EM",
+  "destinationPostalCode": "1012AB",
+  "weightInGrams": 100,
+  "deliveryType": "SAME_DAY"
+}
+
+> {%
+  client.test("HTTP 200", function () {
+    client.assert(response.status === 200, "Expected 200, got " + response.status);
+  });
+  client.test("Not eligible: SAME_DAY_NOT_SUPPORTED", function () {
+    client.assert(response.body.eligible === false, "Was eligible");
+    client.assert(response.body.rejectionCode === "SAME_DAY_NOT_SUPPORTED", "Code was " + response.body.rejectionCode);
+  });
+%}
+
+### 3. Invalid request (400): invalid postal code
+POST {{pricingBaseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+X-Correlation-ID: {{correlationId}}
+
+{
+  "requestId": "{{$random.uuid}}",
+  "originPostalCode": "0123AB",
+  "destinationPostalCode": "5611EM",
+  "weightInGrams": 2750,
+  "deliveryType": "NEXT_DAY"
+}
+
+> {%
+  client.test("HTTP 400", function () {
+    client.assert(response.status === 400, "Expected 400, got " + response.status);
+  });
+  client.test("Problem Details with code VALIDATION_FAILED", function () {
+    client.assert(response.contentType.mimeType === "application/problem+json", "Not Problem Details");
+    client.assert(response.body.code === "VALIDATION_FAILED", "Code was " + response.body.code);
+  });
+%}
+
+### 3. Invalid request (400): zero weight
+POST {{pricingBaseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+X-Correlation-ID: {{correlationId}}
+
+{
+  "requestId": "{{$random.uuid}}",
+  "originPostalCode": "1012AB",
+  "destinationPostalCode": "5611EM",
+  "weightInGrams": 0,
+  "deliveryType": "NEXT_DAY"
+}
+
+> {%
+  client.test("HTTP 400", function () {
+    client.assert(response.status === 400, "Expected 400, got " + response.status);
+  });
+  client.test("Problem Details with code VALIDATION_FAILED", function () {
+    client.assert(response.contentType.mimeType === "application/problem+json", "Not Problem Details");
+    client.assert(response.body.code === "VALIDATION_FAILED", "Code was " + response.body.code);
+  });
+%}
+
+### 3. Invalid request (400): unsupported delivery type
+POST {{pricingBaseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+X-Correlation-ID: {{correlationId}}
+
+{
+  "requestId": "{{$random.uuid}}",
+  "originPostalCode": "1012AB",
+  "destinationPostalCode": "5611EM",
+  "weightInGrams": 2750,
+  "deliveryType": "EXPRESS"
+}
+
+> {%
+  client.test("HTTP 400", function () {
+    client.assert(response.status === 400, "Expected 400, got " + response.status);
+  });
+  client.test("Problem Details with code VALIDATION_FAILED", function () {
+    client.assert(response.contentType.mimeType === "application/problem+json", "Not Problem Details");
+    client.assert(response.body.code === "VALIDATION_FAILED", "Code was " + response.body.code);
+  });
+%}
+
+### 3. Invalid request (400): malformed JSON
+POST {{pricingBaseUrl}}/api/v1/pricing/evaluations
+Content-Type: application/json
+X-Correlation-ID: {{correlationId}}
+
+{"requestId":
+
+> {%
+  client.test("HTTP 400", function () {
+    client.assert(response.status === 400, "Expected 400, got " + response.status);
+  });
+  client.test("Problem Details with code VALIDATION_FAILED", function () {
+    client.assert(response.contentType.mimeType === "application/problem+json", "Not Problem Details");
+    client.assert(response.body.code === "VALIDATION_FAILED", "Code was " + response.body.code);
+  });
+%}
+
+### 4. Operations: health
+GET {{pricingBaseUrl}}/actuator/health
+
+> {%
+  client.test("HTTP 200", function () {
+    client.assert(response.status === 200, "Expected 200, got " + response.status);
+  });
+  client.test("UP", function () {
+    client.assert(response.body.status === "UP", "Status was " + response.body.status);
+  });
+%}

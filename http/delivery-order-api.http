@@ -1,0 +1,437 @@
+# Delivery Order API: requests with tests for the IntelliJ HTTP Client (or the ijhttp command-line runner).
+# Select the "local" environment from http-client.env.json. Requests in "1. Create and retrieve" depend on each other:
+# run them in order. All test data is fictional.
+
+### 1. Create and retrieve: create order (eligible)
+< {%
+  // A new Idempotency-Key, kept for the requests below that repeat it.
+  client.global.set("idempotencyKey", $random.uuid);
+%}
+POST {{deliveryOrderBaseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: {{idempotencyKey}}
+X-Correlation-ID: {{correlationId}}
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "1012AB",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "NL"
+  },
+  "parcel": {
+    "weightInGrams": 2750
+  },
+  "deliveryType": "NEXT_DAY"
+}
+
+> {%
+  client.test("HTTP 201", function () {
+    client.assert(response.status === 201, "Expected 201, got " + response.status);
+  });
+  client.test("Order is confirmed with the price", function () {
+    client.assert(response.body.status === "CONFIRMED", "Status was " + response.body.status);
+    client.assert(response.body.price.amount === 8.95, "Price was " + response.body.price.amount);
+    client.assert(response.body.price.currency === "EUR", "Currency was " + response.body.price.currency);
+    client.assert(/[+-]\d{2}:\d{2}$/.test(response.body.createdAt), "createdAt has no offset");
+  });
+  client.test("Location points to the order", function () {
+    client.assert(response.headers.valueOf("Location") === "/api/v1/delivery-orders/" + response.body.orderId,
+        "Location was " + response.headers.valueOf("Location"));
+  });
+  client.global.set("orderId", response.body.orderId);
+%}
+
+### 1. Create and retrieve: repeat the same request and key (postal code written differently)
+POST {{deliveryOrderBaseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: {{idempotencyKey}}
+X-Correlation-ID: {{correlationId}}
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "1012 ab",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "NL"
+  },
+  "parcel": {
+    "weightInGrams": 2750
+  },
+  "deliveryType": "NEXT_DAY"
+}
+
+> {%
+  client.test("HTTP 201", function () {
+    client.assert(response.status === 201, "Expected 201, got " + response.status);
+  });
+  client.test("Same order is returned", function () {
+    client.assert(response.body.orderId === client.global.get("orderId"), "Order ID was " + response.body.orderId);
+  });
+%}
+
+### 1. Create and retrieve: same key, different request
+POST {{deliveryOrderBaseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: {{idempotencyKey}}
+X-Correlation-ID: {{correlationId}}
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "1012AB",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "NL"
+  },
+  "parcel": {
+    "weightInGrams": 3000
+  },
+  "deliveryType": "NEXT_DAY"
+}
+
+> {%
+  client.test("HTTP 409", function () {
+    client.assert(response.status === 409, "Expected 409, got " + response.status);
+  });
+  client.test("Problem Details with code IDEMPOTENCY_CONFLICT", function () {
+    client.assert(response.contentType.mimeType === "application/problem+json", "Not Problem Details");
+    client.assert(response.body.code === "IDEMPOTENCY_CONFLICT", "Code was " + response.body.code);
+  });
+%}
+
+### 1. Create and retrieve: get order
+GET {{deliveryOrderBaseUrl}}/api/v1/delivery-orders/{{orderId}}
+X-Correlation-ID: {{correlationId}}
+
+> {%
+  client.test("HTTP 200", function () {
+    client.assert(response.status === 200, "Expected 200, got " + response.status);
+  });
+  client.test("Stored order and price", function () {
+    client.assert(response.body.orderId === client.global.get("orderId"), "Order ID was " + response.body.orderId);
+    client.assert(response.body.price.amount === 8.95, "Price was " + response.body.price.amount);
+  });
+%}
+
+### 2. Business rejection (422): weight above 20,000 g
+POST {{deliveryOrderBaseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: {{$random.uuid}}
+X-Correlation-ID: {{correlationId}}
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "1012AB",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "NL"
+  },
+  "parcel": {
+    "weightInGrams": 25000
+  },
+  "deliveryType": "NEXT_DAY"
+}
+
+> {%
+  client.test("HTTP 422", function () {
+    client.assert(response.status === 422, "Expected 422, got " + response.status);
+  });
+  client.test("Problem Details with code WEIGHT_LIMIT_EXCEEDED", function () {
+    client.assert(response.contentType.mimeType === "application/problem+json", "Not Problem Details");
+    client.assert(response.body.code === "WEIGHT_LIMIT_EXCEEDED", "Code was " + response.body.code);
+  });
+  client.test("orderStatus is REJECTED", function () {
+    client.assert(response.body.orderStatus === "REJECTED", "orderStatus was " + response.body.orderStatus);
+  });
+%}
+
+### 2. Business rejection (422): same-day between different areas
+POST {{deliveryOrderBaseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: {{$random.uuid}}
+X-Correlation-ID: {{correlationId}}
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "1012AB",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "NL"
+  },
+  "parcel": {
+    "weightInGrams": 500
+  },
+  "deliveryType": "SAME_DAY"
+}
+
+> {%
+  client.test("HTTP 422", function () {
+    client.assert(response.status === 422, "Expected 422, got " + response.status);
+  });
+  client.test("Problem Details with code SAME_DAY_NOT_SUPPORTED", function () {
+    client.assert(response.contentType.mimeType === "application/problem+json", "Not Problem Details");
+    client.assert(response.body.code === "SAME_DAY_NOT_SUPPORTED", "Code was " + response.body.code);
+  });
+  client.test("orderStatus is REJECTED", function () {
+    client.assert(response.body.orderStatus === "REJECTED", "orderStatus was " + response.body.orderStatus);
+  });
+%}
+
+### 2. Business rejection (422): recipient outside NL
+POST {{deliveryOrderBaseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: {{$random.uuid}}
+X-Correlation-ID: {{correlationId}}
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "1012AB",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "BE"
+  },
+  "parcel": {
+    "weightInGrams": 2750
+  },
+  "deliveryType": "NEXT_DAY"
+}
+
+> {%
+  client.test("HTTP 422", function () {
+    client.assert(response.status === 422, "Expected 422, got " + response.status);
+  });
+  client.test("Problem Details with code UNSUPPORTED_COUNTRY", function () {
+    client.assert(response.contentType.mimeType === "application/problem+json", "Not Problem Details");
+    client.assert(response.body.code === "UNSUPPORTED_COUNTRY", "Code was " + response.body.code);
+  });
+  client.test("orderStatus is REJECTED", function () {
+    client.assert(response.body.orderStatus === "REJECTED", "orderStatus was " + response.body.orderStatus);
+  });
+%}
+
+### 3. Invalid request (400): invalid postal code
+POST {{deliveryOrderBaseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: {{$random.uuid}}
+X-Correlation-ID: {{correlationId}}
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "0123AB",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "NL"
+  },
+  "parcel": {
+    "weightInGrams": 2750
+  },
+  "deliveryType": "NEXT_DAY"
+}
+
+> {%
+  client.test("HTTP 400", function () {
+    client.assert(response.status === 400, "Expected 400, got " + response.status);
+  });
+  client.test("Problem Details with code VALIDATION_FAILED", function () {
+    client.assert(response.contentType.mimeType === "application/problem+json", "Not Problem Details");
+    client.assert(response.body.code === "VALIDATION_FAILED", "Code was " + response.body.code);
+  });
+  client.test("Violation names sender.postalCode", function () {
+    client.assert(response.body.violations[0].field === "sender.postalCode", "Field was " + response.body.violations[0].field);
+  });
+%}
+
+### 3. Invalid request (400): zero weight
+POST {{deliveryOrderBaseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: {{$random.uuid}}
+X-Correlation-ID: {{correlationId}}
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "1012AB",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "NL"
+  },
+  "parcel": {
+    "weightInGrams": 0
+  },
+  "deliveryType": "NEXT_DAY"
+}
+
+> {%
+  client.test("HTTP 400", function () {
+    client.assert(response.status === 400, "Expected 400, got " + response.status);
+  });
+  client.test("Problem Details with code VALIDATION_FAILED", function () {
+    client.assert(response.contentType.mimeType === "application/problem+json", "Not Problem Details");
+    client.assert(response.body.code === "VALIDATION_FAILED", "Code was " + response.body.code);
+  });
+%}
+
+### 3. Invalid request (400): unsupported delivery type
+POST {{deliveryOrderBaseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: {{$random.uuid}}
+X-Correlation-ID: {{correlationId}}
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "1012AB",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "NL"
+  },
+  "parcel": {
+    "weightInGrams": 2750
+  },
+  "deliveryType": "EXPRESS"
+}
+
+> {%
+  client.test("HTTP 400", function () {
+    client.assert(response.status === 400, "Expected 400, got " + response.status);
+  });
+  client.test("Problem Details with code VALIDATION_FAILED", function () {
+    client.assert(response.contentType.mimeType === "application/problem+json", "Not Problem Details");
+    client.assert(response.body.code === "VALIDATION_FAILED", "Code was " + response.body.code);
+  });
+%}
+
+### 3. Invalid request (400): missing Idempotency-Key
+POST {{deliveryOrderBaseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+X-Correlation-ID: {{correlationId}}
+
+{
+  "customerReference": "CUSTOMER-ORDER-2026-001",
+  "sender": {
+    "name": "Test Sender",
+    "postalCode": "1012AB",
+    "countryCode": "NL"
+  },
+  "recipient": {
+    "name": "Test Recipient",
+    "postalCode": "5611EM",
+    "countryCode": "NL"
+  },
+  "parcel": {
+    "weightInGrams": 2750
+  },
+  "deliveryType": "NEXT_DAY"
+}
+
+> {%
+  client.test("HTTP 400", function () {
+    client.assert(response.status === 400, "Expected 400, got " + response.status);
+  });
+  client.test("Problem Details with code VALIDATION_FAILED", function () {
+    client.assert(response.contentType.mimeType === "application/problem+json", "Not Problem Details");
+    client.assert(response.body.code === "VALIDATION_FAILED", "Code was " + response.body.code);
+  });
+  client.test("Violation names Idempotency-Key", function () {
+    client.assert(response.body.violations[0].field === "Idempotency-Key", "Field was " + response.body.violations[0].field);
+  });
+%}
+
+### 3. Invalid request (400): malformed JSON
+POST {{deliveryOrderBaseUrl}}/api/v1/delivery-orders
+Content-Type: application/json
+Idempotency-Key: {{$random.uuid}}
+X-Correlation-ID: {{correlationId}}
+
+{"customerReference":
+
+> {%
+  client.test("HTTP 400", function () {
+    client.assert(response.status === 400, "Expected 400, got " + response.status);
+  });
+  client.test("Problem Details with code VALIDATION_FAILED", function () {
+    client.assert(response.contentType.mimeType === "application/problem+json", "Not Problem Details");
+    client.assert(response.body.code === "VALIDATION_FAILED", "Code was " + response.body.code);
+  });
+%}
+
+### 4. Retrieval error: unknown order (404)
+GET {{deliveryOrderBaseUrl}}/api/v1/delivery-orders/00000000-0000-4000-8000-000000000000
+
+> {%
+  client.test("HTTP 404", function () {
+    client.assert(response.status === 404, "Expected 404, got " + response.status);
+  });
+  client.test("Problem Details with code ORDER_NOT_FOUND", function () {
+    client.assert(response.contentType.mimeType === "application/problem+json", "Not Problem Details");
+    client.assert(response.body.code === "ORDER_NOT_FOUND", "Code was " + response.body.code);
+  });
+%}
+
+### 4. Retrieval error: invalid order ID (400)
+GET {{deliveryOrderBaseUrl}}/api/v1/delivery-orders/not-a-uuid
+
+> {%
+  client.test("HTTP 400", function () {
+    client.assert(response.status === 400, "Expected 400, got " + response.status);
+  });
+  client.test("Problem Details with code VALIDATION_FAILED", function () {
+    client.assert(response.contentType.mimeType === "application/problem+json", "Not Problem Details");
+    client.assert(response.body.code === "VALIDATION_FAILED", "Code was " + response.body.code);
+  });
+%}
+
+### 5. Operations: health
+GET {{deliveryOrderBaseUrl}}/actuator/health
+
+> {%
+  client.test("HTTP 200", function () {
+    client.assert(response.status === 200, "Expected 200, got " + response.status);
+  });
+  client.test("UP", function () {
+    client.assert(response.body.status === "UP", "Status was " + response.body.status);
+  });
+%}
