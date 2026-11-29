@@ -54,34 +54,31 @@ Compose creates PostgreSQL with the database `delivery`, the user `delivery` and
 
 ## Build and run with Maven
 
-Each service has its own Maven wrapper. A local Maven installation is optional.
+The two services are separate Maven projects: each has its own POM and Maven wrapper, produces its own executable JAR
+and has its own Dockerfile. There is no parent or aggregator POM, so each service is built, versioned and deployed on
+its own. A local Maven installation is optional; JDK 21 or newer is needed.
 
-From the repository root, build both services with JDK 21 using the root
-aggregator POM and the root Maven wrapper:
+Build and test one service from its folder:
 
 ```sh
-./mvnw clean verify
+cd delivery-order-api && ./mvnw clean verify
+```
+
+```sh
+cd pricing-eligibility-api && ./mvnw clean verify
+```
+
+To build and test both in one go, run [`build.sh`](build.sh) from the repository root. It runs the same command in
+each service folder, one after the other, and stops at the first failure. Other Maven goals can be passed, for
+example `./build.sh spotless:apply`:
+
+```sh
+./build.sh
 ```
 
 `verify` also checks the formatting with Spotless ([Google Java Format](https://github.com/google/google-java-format))
-and fails on unformatted code. Fix it with:
-
-```sh
-./mvnw -pl delivery-order-api,pricing-eligibility-api spotless:apply
-```
-
-**The root POM is only a convenience** for building and testing both services with one command during development and
-review. It is not a parent POM and is never released. Each service owns its POM and Maven wrapper, produces its own
-executable JAR and has its own Dockerfile. In production, each service is built with its own wrapper and POM, and
-versioned and deployed separately; the root POM is not used. Configure PostgreSQL and the Pricing endpoint for
-Delivery Order in the deployment environment.
-
-To build either service independently, point its wrapper at its own POM:
-
-```sh
-./delivery-order-api/mvnw -f delivery-order-api/pom.xml clean verify
-./pricing-eligibility-api/mvnw -f pricing-eligibility-api/pom.xml clean verify
-```
+and fails on unformatted code. Fix it in a service folder with `./mvnw spotless:apply`, or in both with
+`./build.sh spotless:apply`.
 
 Both services generate their API interfaces and models from the shared
 OpenAPI contracts in [`docs/openapi/`](docs/openapi/), so a service build needs
@@ -105,8 +102,8 @@ Set `PRICING_BASE_URL` to override the default `http://localhost:8081`.
 
 ## Tests
 
-`./mvnw clean verify` runs the unit tests (`*Test`) and integration tests (`*IT`) of both services, and writes a
-coverage report per service to `target/site/jacoco/index.html`.
+In each service folder, `./mvnw clean verify` (or `./build.sh` for both) runs the unit tests (`*Test`) and integration
+tests (`*IT`), and writes a coverage report to `target/site/jacoco/index.html`.
 
 - **Pricing & Eligibility:** every pricing and eligibility rule, the boundary weights, postcode normalisation, money
   rounding, and the API over real HTTP.
