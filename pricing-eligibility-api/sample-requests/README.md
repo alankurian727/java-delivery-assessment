@@ -7,6 +7,9 @@ command into a terminal. `-i` prints the status line and headers before the body
 Business rejections return HTTP 200 with `"eligible": false`; only invalid requests
 return HTTP 400.
 
+The same main scenarios are in [`pricing-eligibility-api.http`](pricing-eligibility-api.http), for IntelliJ IDEA,
+VS Code (REST Client or httpyac) or any other `.http` client. Each request has an `# Expected:` comment.
+
 ## Health
 ### Health check
 
