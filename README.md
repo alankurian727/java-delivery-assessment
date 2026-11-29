@@ -133,6 +133,12 @@ aggregator POM and the root Maven wrapper:
 ./mvnw clean verify
 ```
 
+`verify` also checks the formatting with Spotless (Palantir Java Format) and fails on unformatted code. Fix it with:
+
+```sh
+./mvnw spotless:apply
+```
+
 The root POM and wrapper provide a convenience build for local development.
 Each service owns its POM, produces a separate executable JAR, and has its own
 Dockerfile. For production, build, version, and deploy each service's artifact
