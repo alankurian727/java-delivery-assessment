@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import jakarta.servlet.ServletException;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -19,7 +18,8 @@ class CorrelationIdFilterTest {
 
   private final CorrelationIdFilter filter = new CorrelationIdFilter();
   private final MockHttpServletResponse response = new MockHttpServletResponse();
-  private final AtomicReference<String> idDuringRequest = new AtomicReference<>();
+  // Set by the fake chain while the request runs; the filter clears the MDC before returning.
+  private String idDuringRequest;
 
   @AfterEach
   void clearMdc() {
@@ -30,7 +30,7 @@ class CorrelationIdFilterTest {
   void keepsAValidCallerIdForTheRequestAndTheResponse() throws Exception {
     filter.doFilter(request("order-123"), response, chainRecordingMdc());
 
-    assertThat(idDuringRequest.get()).isEqualTo("order-123");
+    assertThat(idDuringRequest).isEqualTo("order-123");
     assertThat(response.getHeader(CorrelationIdFilter.HEADER)).isEqualTo("order-123");
   }
 
@@ -38,8 +38,8 @@ class CorrelationIdFilterTest {
   void generatesAnIdWhenTheHeaderIsMissing() throws Exception {
     filter.doFilter(request(null), response, chainRecordingMdc());
 
-    assertThat(UUID.fromString(idDuringRequest.get())).isNotNull();
-    assertThat(response.getHeader(CorrelationIdFilter.HEADER)).isEqualTo(idDuringRequest.get());
+    assertThat(UUID.fromString(idDuringRequest)).isNotNull();
+    assertThat(response.getHeader(CorrelationIdFilter.HEADER)).isEqualTo(idDuringRequest);
   }
 
   @ParameterizedTest
@@ -47,14 +47,14 @@ class CorrelationIdFilterTest {
   void replacesBlankOrInvalidIdsWithAGeneratedOne(String invalid) throws Exception {
     filter.doFilter(request(invalid), response, chainRecordingMdc());
 
-    assertThat(UUID.fromString(idDuringRequest.get())).isNotNull();
+    assertThat(UUID.fromString(idDuringRequest)).isNotNull();
   }
 
   @Test
   void replacesIdsLongerThan128Characters() throws Exception {
     filter.doFilter(request("x".repeat(129)), response, chainRecordingMdc());
 
-    assertThat(UUID.fromString(idDuringRequest.get())).isNotNull();
+    assertThat(UUID.fromString(idDuringRequest)).isNotNull();
   }
 
   @Test
@@ -94,7 +94,7 @@ class CorrelationIdFilterTest {
       @Override
       public void doFilter(
           jakarta.servlet.ServletRequest request, jakarta.servlet.ServletResponse response) {
-        idDuringRequest.set(MDC.get(CorrelationIdFilter.MDC_KEY));
+        idDuringRequest = MDC.get(CorrelationIdFilter.MDC_KEY);
       }
     };
   }
