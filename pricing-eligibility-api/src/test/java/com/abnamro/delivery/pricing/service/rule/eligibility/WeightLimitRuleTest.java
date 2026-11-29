@@ -1,4 +1,4 @@
-package com.abnamro.delivery.pricing.service.rule;
+package com.abnamro.delivery.pricing.service.rule.eligibility;
 
 import static com.abnamro.delivery.pricing.fixture.TestData.shipment;
 import static com.abnamro.delivery.pricing.fixture.TestData.tariff;

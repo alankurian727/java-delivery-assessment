@@ -1,4 +1,4 @@
-package com.abnamro.delivery.pricing.service.rule;
+package com.abnamro.delivery.pricing.service.rule.price;
 
 import com.abnamro.delivery.pricing.configuration.TariffProperties;
 import com.abnamro.delivery.pricing.configuration.TariffProperties.WeightBand;
