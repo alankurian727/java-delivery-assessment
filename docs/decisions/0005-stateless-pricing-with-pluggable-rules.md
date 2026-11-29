@@ -24,7 +24,6 @@
 - **Evaluation:** eligibility rules run first, and the first rejection wins (weight, then same-day). Price rules run
   only for eligible deliveries; the total is the sum of the components in `BigDecimal`. A zero surcharge adds no
   component.
-- **Rules use domain types only** (`Shipment`, `PostalCode`, `Money`), never generated API models.
 - **Tariff values in configuration, logic in code:** prices, weight bands, the weight limit and the urban range come
   from validated `TariffProperties` (`pricing.tariff`). Invalid values (for example bands out of order, or a limit not
   covered by the bands) stop the application at start-up.
