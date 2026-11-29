@@ -80,8 +80,6 @@ example `./build.sh spotless:apply`:
 and fails on unformatted code. Fix it in a service folder with `./mvnw spotless:apply`, or in both with
 `./build.sh spotless:apply`.
 
-In IntelliJ IDEA, open each service's `pom.xml` once with **Add as Maven Project**, so both appear in one window.
-
 Both services generate their API interfaces and models from the shared
 OpenAPI contracts in [`docs/openapi/`](docs/openapi/), so a service build needs
 that folder from the same checkout. To build a single service image, run
