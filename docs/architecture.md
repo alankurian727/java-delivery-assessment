@@ -202,6 +202,19 @@ erDiagram
     }
 ```
 
+## Capacity and scaling
+
+Assumed load: 25 order requests/s normally and 150 at peak; Pricing answers in 50–150 ms normally and 2–5 s when
+degraded; several Delivery Order instances run at once.
+
+| Topic | Choice |
+| --- | --- |
+| Database pooling | A HikariCP pool of 10 connections per Delivery Order instance. Transactions are short (one insert and one update) and never span the Pricing call, so even at peak only a few connections are busy at once. The pool limits how many instances can run: 10 × instances must stay below PostgreSQL's `max_connections` (100 by default). Pricing has no database. |
+| Timeouts | Connect 500 ms and read 2 s per Pricing call, with at most one retry, so a request waits for Pricing for about 4 s at most (ADR-0002). |
+| Threads | Delivery Order runs requests on virtual threads, so requests waiting for a slow Pricing do not use up a fixed thread pool. Pricing only calculates and never waits on another service, so it uses Tomcat's default thread pool. |
+| Back-pressure | The timeouts bound each wait, and the circuit breaker answers with an immediate 503 while Pricing is failing, instead of letting requests pile up. Clients get `Retry-After: 5`. |
+| Horizontal scaling | Both services keep no state in memory: Delivery Order's state is in PostgreSQL, and Pricing has none. More instances can be added behind a load balancer; idempotency holds across instances because the database enforces it (ADR-0001). |
+
 ## Observability
 
 - `X-Correlation-ID` is read or generated per request, put in the MDC, returned, and forwarded to Pricing. It is the

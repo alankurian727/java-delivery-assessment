@@ -36,7 +36,7 @@ timeout, at most one retry for connection failures and 502/503/504, and a circui
 
 ## Run with Docker Compose
 
-With Docker running, start the stack from the repository root and check both APIs. Compose uses `delivery-dev` as the local PostgreSQL password.
+With Docker running, start the stack from the repository root and check both APIs.
 
 ```sh
 docker compose up --build --wait
@@ -51,7 +51,19 @@ services with their Maven wrappers and starts PostgreSQL on the Compose network.
 Use `docker compose logs -f` to view logs and `docker compose down` to stop the
 stack. PostgreSQL data persists in the named volume.
 
-For an optional local override, set `DELIVERY_DB_PASSWORD` in the shell or in a root `.env` file before the first startup. An existing database keeps its current password. See [deployment improvements](docs/improvements/deployment.md) for production configuration.
+### Local database credentials
+
+Compose creates PostgreSQL with the database `delivery`, the user `delivery` and the password `delivery-dev`.
+
+- This is a fixed, known value on purpose, for local development only. It is not a secret: PostgreSQL has no
+  published port, so only Delivery Order can reach it on the Compose network.
+- The value is listed in [`.env.example`](.env.example). Compose falls back to the same value, so
+  `docker compose up` works without a `.env` file.
+- To use another password, copy `.env.example` to `.env` (git-ignored) and change it before the first startup. An
+  existing database keeps its password until you remove its volume with `docker compose down -v`.
+- The application itself has no default password: outside Compose, set `DELIVERY_DB_PASSWORD` (see
+  [Build and run with Maven](#build-and-run-with-maven)). Production reads it from a secret manager (see
+  [deployment improvements](docs/improvements/deployment.md)).
 
 ## Example requests
 
