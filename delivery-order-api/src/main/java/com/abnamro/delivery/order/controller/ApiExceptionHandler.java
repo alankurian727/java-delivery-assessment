@@ -11,6 +11,7 @@ import com.abnamro.delivery.order.exception.PricingUnavailableException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Path;
+import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,41 +47,37 @@ public class ApiExceptionHandler {
 
     /** Every invalid request: body fields, headers, a non-UUID orderId, or a body that is not valid JSON. */
     @ExceptionHandler({
-        MethodArgumentNotValidException.class, // a body field breaks its contract rule (@Valid on the body)
-        ConstraintViolationException.class, // a header breaks its rule, e.g. a too long Idempotency-Key
-        MissingRequestHeaderException.class, // the required Idempotency-Key header is absent
-        MethodArgumentTypeMismatchException.class, // a path value cannot be converted, e.g. orderId is not a UUID
-        HttpMessageNotReadableException.class // the body is not valid JSON, has a wrong type or unknown enum
-    })
+            MethodArgumentNotValidException.class,     // a body field breaks its contract rule (@Valid on the body)
+            ConstraintViolationException.class,        // a header breaks its rule, e.g. a too long Idempotency-Key
+            MissingRequestHeaderException.class,       // the required Idempotency-Key header is absent
+            MethodArgumentTypeMismatchException.class, // a path value cannot be converted, e.g. orderId is not a UUID
+            HttpMessageNotReadableException.class})    // the body is not valid JSON, has a wrong type or unknown enum
     ResponseEntity<Problem> handleInvalidRequest(Exception ex) {
         Problem problem = problem(HttpStatus.BAD_REQUEST, "Invalid request", VALIDATION_FAILED);
-        String reason =
-                switch (ex) {
-                    case MethodArgumentNotValidException e -> {
-                        e.getFieldErrors()
-                                .forEach(error -> problem.addViolationsItem(
-                                        new Violation(error.getField(), error.getDefaultMessage())));
-                        yield "invalid_body";
-                    }
-                    case ConstraintViolationException e -> {
-                        e.getConstraintViolations()
-                                .forEach(violation -> problem.addViolationsItem(
-                                        new Violation(headerName(violation), violation.getMessage())));
-                        yield "invalid_header";
-                    }
-                    case MissingRequestHeaderException e -> {
-                        problem.addViolationsItem(new Violation(e.getHeaderName(), "must not be null"));
-                        yield "missing_header";
-                    }
-                    case MethodArgumentTypeMismatchException e -> {
-                        problem.addViolationsItem(new Violation(e.getName(), "has an invalid format"));
-                        yield "invalid_parameter";
-                    }
-                    default -> {
-                        problem.setDetail("The request body is not valid JSON for this operation.");
-                        yield "unreadable_body";
-                    }
-                };
+        String reason = switch (ex) {
+            case MethodArgumentNotValidException e -> {
+                e.getFieldErrors().forEach(error ->
+                        problem.addViolationsItem(new Violation(error.getField(), error.getDefaultMessage())));
+                yield "invalid_body";
+            }
+            case ConstraintViolationException e -> {
+                e.getConstraintViolations().forEach(violation ->
+                        problem.addViolationsItem(new Violation(headerName(violation), violation.getMessage())));
+                yield "invalid_header";
+            }
+            case MissingRequestHeaderException e -> {
+                problem.addViolationsItem(new Violation(e.getHeaderName(), "must not be null"));
+                yield "missing_header";
+            }
+            case MethodArgumentTypeMismatchException e -> {
+                problem.addViolationsItem(new Violation(e.getName(), "has an invalid format"));
+                yield "invalid_parameter";
+            }
+            default -> {
+                problem.setDetail("The request body is not valid JSON for this operation.");
+                yield "unreadable_body";
+            }
+        };
         return badRequest(problem, reason);
     }
 
@@ -95,10 +92,8 @@ public class ApiExceptionHandler {
     // Pricing timed out, failed, sent an invalid answer, or the circuit breaker is open.
     @ExceptionHandler(PricingUnavailableException.class)
     ResponseEntity<Problem> handlePricingUnavailable(PricingUnavailableException ex) {
-        Problem problem = problem(
-                HttpStatus.SERVICE_UNAVAILABLE,
-                "Pricing temporarily unavailable or invalid upstream response",
-                "PRICING_UNAVAILABLE");
+        Problem problem = problem(HttpStatus.SERVICE_UNAVAILABLE,
+                "Pricing temporarily unavailable or invalid upstream response", "PRICING_UNAVAILABLE");
         problem.setOrderStatus(OrderStatus.PRICING_UNAVAILABLE);
         HttpHeaders headers = new HttpHeaders();
         headers.set(HttpHeaders.RETRY_AFTER, "5");
@@ -108,12 +103,8 @@ public class ApiExceptionHandler {
     // The Idempotency-Key already has an outcome for a different request.
     @ExceptionHandler(IdempotencyConflictException.class)
     ResponseEntity<Problem> handleConflict(IdempotencyConflictException ex) {
-        return respond(
-                problem(
-                        HttpStatus.CONFLICT,
-                        "Idempotency-Key already used for a different request",
-                        "IDEMPOTENCY_CONFLICT"),
-                new HttpHeaders());
+        return respond(problem(HttpStatus.CONFLICT,
+                "Idempotency-Key already used for a different request", "IDEMPOTENCY_CONFLICT"), new HttpHeaders());
     }
 
     // GET for an order ID that does not exist (never confirmed, or unknown).
@@ -134,8 +125,7 @@ public class ApiExceptionHandler {
             HttpStatus status = HttpStatus.valueOf(springError.getStatusCode().value());
             return respond(problem(status, status.getReasonPhrase(), REQUEST_NOT_SUPPORTED), springError.getHeaders());
         }
-        log.atError()
-                .setMessage("Unexpected error while handling a delivery order request")
+        log.atError().setMessage("Unexpected error while handling a delivery order request")
                 .addKeyValue("event", "order.failed")
                 .setCause(ex)
                 .log();
@@ -144,8 +134,7 @@ public class ApiExceptionHandler {
 
     /** Logs one event without request values (the correlation ID comes from the MDC) and returns the 400. */
     private static ResponseEntity<Problem> badRequest(Problem problem, String reason) {
-        log.atWarn()
-                .setMessage("Invalid delivery order request")
+        log.atWarn().setMessage("Invalid delivery order request")
                 .addKeyValue("event", "order.request_invalid")
                 .addKeyValue("reason", reason)
                 .log();

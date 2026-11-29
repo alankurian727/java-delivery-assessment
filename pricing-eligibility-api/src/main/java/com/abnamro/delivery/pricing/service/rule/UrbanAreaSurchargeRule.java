@@ -34,8 +34,7 @@ public class UrbanAreaSurchargeRule implements PriceComponentRule {
         boolean originUrban = shipment.origin().isWithin(urbanAreaStart, urbanAreaEnd);
         boolean destinationUrban = shipment.destination().isWithin(urbanAreaStart, urbanAreaEnd);
         boolean surchargeApplies = originUrban || destinationUrban;
-        log.atDebug()
-                .setMessage("Pricing rule evaluated")
+        log.atDebug().setMessage("Pricing rule evaluated")
                 .addKeyValue("event", "pricing.rule")
                 .addKeyValue("rule", "UrbanAreaSurchargeRule")
                 .addKeyValue("result", surchargeApplies ? "applied" : "skipped")

@@ -44,24 +44,19 @@ class PricingEvaluationServiceTest {
         assertThat(result.requestId()).isEqualTo(REQUEST_ID);
         assertThat(result.evaluatedAt()).isEqualTo(NOW);
         assertThat(result.total().amount()).isEqualTo(new BigDecimal("8.95"));
-        assertThat(result.components())
-                .extracting(PriceComponent::type)
-                .containsExactly(
-                        PriceComponentType.BASE_PRICE,
-                        PriceComponentType.WEIGHT_SURCHARGE,
-                        PriceComponentType.URBAN_AREA_SURCHARGE);
+        assertThat(result.components()).extracting(PriceComponent::type).containsExactly(
+                PriceComponentType.BASE_PRICE, PriceComponentType.WEIGHT_SURCHARGE, PriceComponentType.URBAN_AREA_SURCHARGE);
     }
 
     @ParameterizedTest(name = "{0} {1}->{2} {3}g = {4}")
     @CsvSource({
-        "STANDARD,5611EM,3011AB,2000,4.95", // base only
-        "STANDARD,5611EM,3011AB,2001,5.95", // + weight 1.00
-        "NEXT_DAY,5611EM,3011AB,5001,9.45", // + weight 2.50
-        "STANDARD,1012AB,1099ZZ,10001,10.95", // + weight 5.00 + urban once
-        "SAME_DAY,1012AB,1012XY,20000,17.95" // same area, heaviest eligible parcel
-    })
-    void totalIsTheSumOfAllApplicableComponents(
-            DeliveryType type, String origin, String destination, long weight, String expectedTotal) {
+            "STANDARD,5611EM,3011AB,2000,4.95",     // base only
+            "STANDARD,5611EM,3011AB,2001,5.95",     // + weight 1.00
+            "NEXT_DAY,5611EM,3011AB,5001,9.45",     // + weight 2.50
+            "STANDARD,1012AB,1099ZZ,10001,10.95",   // + weight 5.00 + urban once
+            "SAME_DAY,1012AB,1012XY,20000,17.95"})  // same area, heaviest eligible parcel
+    void totalIsTheSumOfAllApplicableComponents(DeliveryType type, String origin, String destination,
+                                                long weight, String expectedTotal) {
         EvaluationResult result = service.evaluateShipment(shipment(origin, destination, weight, type));
 
         assertThat(result.isEligible()).isTrue();

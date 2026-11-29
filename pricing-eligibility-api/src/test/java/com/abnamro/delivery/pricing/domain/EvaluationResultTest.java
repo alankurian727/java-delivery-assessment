@@ -37,10 +37,8 @@ class EvaluationResultTest {
 
     @Test
     void requiresRequestIdAndEvaluationTime() {
-        assertThatThrownBy(() -> EvaluationResult.rejected(null, REJECTION, NOW))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> EvaluationResult.rejected(REQUEST_ID, REJECTION, null))
-                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> EvaluationResult.rejected(null, REJECTION, NOW)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> EvaluationResult.rejected(REQUEST_ID, REJECTION, null)).isInstanceOf(NullPointerException.class);
     }
 
     @Test

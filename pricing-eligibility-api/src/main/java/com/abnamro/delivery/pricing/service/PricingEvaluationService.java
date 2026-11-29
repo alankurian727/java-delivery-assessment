@@ -28,8 +28,9 @@ public class PricingEvaluationService {
     private final List<PriceComponentRule> priceComponentRules;
     private final Clock clock;
 
-    public PricingEvaluationService(
-            List<EligibilityRule> eligibilityRules, List<PriceComponentRule> priceComponentRules, Clock clock) {
+    public PricingEvaluationService(List<EligibilityRule> eligibilityRules,
+                                    List<PriceComponentRule> priceComponentRules,
+                                    Clock clock) {
         this.eligibilityRules = eligibilityRules;
         this.priceComponentRules = priceComponentRules;
         this.clock = clock;
@@ -41,8 +42,7 @@ public class PricingEvaluationService {
         for (EligibilityRule rule : eligibilityRules) {
             Optional<Rejection> rejection = rule.check(shipment);
             if (rejection.isPresent()) {
-                log.atInfo()
-                        .setMessage("Pricing evaluated")
+                log.atInfo().setMessage("Pricing evaluated")
                         .addKeyValue("event", "pricing.evaluated")
                         .addKeyValue("pricingRequestId", shipment.requestId())
                         .addKeyValue("outcome", "REJECTED")
@@ -56,9 +56,10 @@ public class PricingEvaluationService {
                 .map(rule -> rule.calculate(shipment))
                 .flatMap(Optional::stream)
                 .toList();
-        Money totalPrice = priceComponents.stream().map(PriceComponent::amount).reduce(Money.ZERO, Money::plus);
-        log.atInfo()
-                .setMessage("Pricing evaluated")
+        Money totalPrice = priceComponents.stream()
+                .map(PriceComponent::amount)
+                .reduce(Money.ZERO, Money::plus);
+        log.atInfo().setMessage("Pricing evaluated")
                 .addKeyValue("event", "pricing.evaluated")
                 .addKeyValue("pricingRequestId", shipment.requestId())
                 .addKeyValue("outcome", "ELIGIBLE")

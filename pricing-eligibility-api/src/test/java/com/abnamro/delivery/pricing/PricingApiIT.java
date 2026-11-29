@@ -5,13 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -49,8 +49,7 @@ class PricingApiIT {
         JsonNode body = json(response);
         assertThat(body.get("requestId").asText()).isEqualTo(REQUEST_ID);
         assertThat(body.get("eligible").asBoolean()).isTrue();
-        assertThat(body.get("evaluatedAt").asText())
-                .matches(".*[+]0[12]:00"); // Amsterdam: +01:00 winter, +02:00 summer
+        assertThat(body.get("evaluatedAt").asText()).matches(".*[+]0[12]:00"); // Amsterdam: +01:00 winter, +02:00 summer
         assertThat(body.has("rejectionCode")).isFalse();
     }
 
@@ -83,8 +82,7 @@ class PricingApiIT {
         JsonNode body = json(response);
         assertThat(body.get("status").asInt()).isEqualTo(400);
         assertThat(body.get("code").asText()).isEqualTo("VALIDATION_FAILED");
-        assertThat(body.get("violations"))
-                .extracting(violation -> violation.get("field").asText())
+        assertThat(body.get("violations")).extracting(violation -> violation.get("field").asText())
                 .containsExactlyInAnyOrder("originPostalCode", "weightInGrams");
         assertThat(response.getBody()).doesNotContain("ABCDEF");
         assertThat(output).contains("event=\"pricing.request_invalid\" reason=\"invalid_body\"");
@@ -93,12 +91,9 @@ class PricingApiIT {
 
     @Test
     void rejectsFractionalWeight() throws Exception {
-        ResponseEntity<String> response = post(
-                """
+        ResponseEntity<String> response = post("""
                 {"requestId":"%s","originPostalCode":"1012AB","destinationPostalCode":"5611EM",
-                 "weightInGrams":2750.5,"deliveryType":"NEXT_DAY"}"""
-                        .formatted(REQUEST_ID),
-                new HttpHeaders());
+                 "weightInGrams":2750.5,"deliveryType":"NEXT_DAY"}""".formatted(REQUEST_ID), new HttpHeaders());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(json(response).get("code").asText()).isEqualTo("VALIDATION_FAILED");
@@ -106,16 +101,14 @@ class PricingApiIT {
 
     @Test
     void rejectsMissingField() throws Exception {
-        String body =
-                """
+        String body = """
                 {"requestId":"%s","originPostalCode":"1012AB","weightInGrams":2750,"deliveryType":"NEXT_DAY"}"""
-                        .formatted(REQUEST_ID);
+                .formatted(REQUEST_ID);
 
         ResponseEntity<String> response = post(body, new HttpHeaders());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(json(response).get("violations").get(0).get("field").asText())
-                .isEqualTo("destinationPostalCode");
+        assertThat(json(response).get("violations").get(0).get("field").asText()).isEqualTo("destinationPostalCode");
     }
 
     @Test
@@ -160,8 +153,7 @@ class PricingApiIT {
         ResponseEntity<String> response = post(request("1012AB", "5611EM", 2750, "NEXT_DAY"), headers);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(json(response).get("violations").get(0).get("field").asText())
-                .isEqualTo("X-Correlation-ID");
+        assertThat(json(response).get("violations").get(0).get("field").asText()).isEqualTo("X-Correlation-ID");
     }
 
     @ParameterizedTest
@@ -173,11 +165,8 @@ class PricingApiIT {
         ResponseEntity<String> response = post(request("1012AB", "5611EM", 2750, "NEXT_DAY"), headers);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(json(response).get("violations").get(0).get("field").asText())
-                .isEqualTo("X-Correlation-ID");
-        assertThat(response.getHeaders().getFirst("X-Correlation-ID"))
-                .isNotEqualTo(correlationId)
-                .isNotBlank();
+        assertThat(json(response).get("violations").get(0).get("field").asText()).isEqualTo("X-Correlation-ID");
+        assertThat(response.getHeaders().getFirst("X-Correlation-ID")).isNotEqualTo(correlationId).isNotBlank();
     }
 
     @Test
@@ -201,7 +190,6 @@ class PricingApiIT {
     private static String request(String origin, String destination, long weight, String deliveryType) {
         return """
                 {"requestId":"%s","originPostalCode":"%s","destinationPostalCode":"%s",
-                 "weightInGrams":%d,"deliveryType":"%s"}"""
-                .formatted(REQUEST_ID, origin, destination, weight, deliveryType);
+                 "weightInGrams":%d,"deliveryType":"%s"}""".formatted(REQUEST_ID, origin, destination, weight, deliveryType);
     }
 }

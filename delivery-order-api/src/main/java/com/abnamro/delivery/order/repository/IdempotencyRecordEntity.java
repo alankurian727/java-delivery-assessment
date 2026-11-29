@@ -22,7 +22,7 @@ public class IdempotencyRecordEntity {
     private String requestFingerprint;
 
     @Enumerated(EnumType.STRING)
-    private IdempotencyOutcome outcome; // null until the request is decided
+    private IdempotencyOutcome outcome;    // null until the request is decided
 
     private String rejectionCode;
 

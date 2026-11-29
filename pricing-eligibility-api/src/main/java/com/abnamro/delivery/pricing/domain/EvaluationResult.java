@@ -9,13 +9,13 @@ import java.util.UUID;
  * Outcome of a pricing evaluation: either eligible (a total and its components, no rejection) or
  * rejected (a rejection, no total and no components). The constructor rejects any other combination.
  */
-public record EvaluationResult(
-        UUID requestId, Rejection rejection, Money total, List<PriceComponent> components, Instant evaluatedAt) {
+public record EvaluationResult(UUID requestId, Rejection rejection, Money total,
+                               List<PriceComponent> components, Instant evaluatedAt) {
 
     public EvaluationResult {
         Objects.requireNonNull(requestId, "requestId");
         Objects.requireNonNull(evaluatedAt, "evaluatedAt");
-        components = components == null ? List.of() : List.copyOf(components); // immutable, no null items
+        components = components == null ? List.of() : List.copyOf(components);   // immutable, no null items
         if (rejection == null) {
             if (total == null || components.isEmpty()) {
                 throw new IllegalArgumentException("An eligible result needs a total and at least one price component");
@@ -29,8 +29,8 @@ public record EvaluationResult(
         }
     }
 
-    public static EvaluationResult eligible(
-            UUID requestId, Money total, List<PriceComponent> components, Instant evaluatedAt) {
+    public static EvaluationResult eligible(UUID requestId, Money total, List<PriceComponent> components,
+                                            Instant evaluatedAt) {
         return new EvaluationResult(requestId, null, total, components, evaluatedAt);
     }
 

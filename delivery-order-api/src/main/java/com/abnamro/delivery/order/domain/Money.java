@@ -2,4 +2,5 @@ package com.abnamro.delivery.order.domain;
 
 import java.math.BigDecimal;
 
-public record Money(BigDecimal amount, String currency) {}
+public record Money(BigDecimal amount, String currency) {
+}

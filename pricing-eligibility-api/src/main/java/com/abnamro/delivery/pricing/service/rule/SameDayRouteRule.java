@@ -20,8 +20,7 @@ public class SameDayRouteRule implements EligibilityRule {
     @Override
     public Optional<Rejection> check(Shipment shipment) {
         if (shipment.deliveryType() != DeliveryType.SAME_DAY) {
-            log.atDebug()
-                    .setMessage("Pricing rule evaluated")
+            log.atDebug().setMessage("Pricing rule evaluated")
                     .addKeyValue("event", "pricing.rule")
                     .addKeyValue("rule", "SameDayRouteRule")
                     .addKeyValue("result", "not_applicable")
@@ -29,10 +28,8 @@ public class SameDayRouteRule implements EligibilityRule {
                     .log();
             return Optional.empty();
         }
-        boolean sameArea =
-                shipment.origin().digits().equals(shipment.destination().digits());
-        log.atDebug()
-                .setMessage("Pricing rule evaluated")
+        boolean sameArea = shipment.origin().digits().equals(shipment.destination().digits());
+        log.atDebug().setMessage("Pricing rule evaluated")
                 .addKeyValue("event", "pricing.rule")
                 .addKeyValue("rule", "SameDayRouteRule")
                 .addKeyValue("result", sameArea ? "passed" : "rejected")
@@ -41,8 +38,7 @@ public class SameDayRouteRule implements EligibilityRule {
         if (sameArea) {
             return Optional.empty();
         }
-        return Optional.of(new Rejection(
-                RejectionCode.SAME_DAY_NOT_SUPPORTED,
+        return Optional.of(new Rejection(RejectionCode.SAME_DAY_NOT_SUPPORTED,
                 "Same-day delivery requires origin and destination in the same postal-code area."));
     }
 }

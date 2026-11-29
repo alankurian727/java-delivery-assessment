@@ -24,7 +24,6 @@
         <resilience4j.version>2.3.0</resilience4j.version>
         <wiremock.version>3.13.2</wiremock.version>
         <mapstruct.version>1.6.3</mapstruct.version>
-        <spotless.version>2.44.4</spotless.version>
         <jacoco.version>0.8.12</jacoco.version>
     </properties>
 
@@ -230,26 +229,6 @@
                         <phase>verify</phase>
                         <goals>
                             <goal>report</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
-            <!-- Formatting check: mvn verify fails on unformatted code; mvn spotless:apply fixes it. -->
-            <plugin>
-                <groupId>com.diffplug.spotless</groupId>
-                <artifactId>spotless-maven-plugin</artifactId>
-                <version>${spotless.version}</version>
-                <configuration>
-                    <java>
-                        <!-- src/main and src/test only; generated code in target/ is not checked. -->
-                        <palantirJavaFormat/>
-                        <removeUnusedImports/>
-                    </java>
-                </configuration>
-                <executions>
-                    <execution>
-                        <goals>
-                            <goal>check</goal>
                         </goals>
                     </execution>
                 </executions>

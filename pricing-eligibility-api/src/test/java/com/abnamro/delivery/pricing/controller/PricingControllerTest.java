@@ -28,8 +28,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class PricingControllerTest {
 
     private static final String URL = "/api/v1/pricing/evaluations";
-    private static final String VALID_REQUEST =
-            """
+    private static final String VALID_REQUEST = """
             {"requestId":"7cb82db3-fe9a-49e1-a0f9-fdeae2455869","originPostalCode":"1012AB",
              "destinationPostalCode":"5611EM","weightInGrams":2750,"deliveryType":"NEXT_DAY"}""";
 
@@ -55,7 +54,8 @@ class PricingControllerTest {
 
     @Test
     void returnsBadRequestForAnInvalidPostalCode() throws Exception {
-        when(pricingEvaluationService.evaluateShipment(any())).thenThrow(new InvalidPostalCodeException());
+        when(pricingEvaluationService.evaluateShipment(any()))
+                .thenThrow(new InvalidPostalCodeException());
 
         mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(VALID_REQUEST))
                 .andExpect(status().isBadRequest())

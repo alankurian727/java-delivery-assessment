@@ -25,8 +25,7 @@ public class WeightLimitRule implements EligibilityRule {
     @Override
     public Optional<Rejection> check(Shipment shipment) {
         boolean withinLimit = shipment.weightInGrams() <= maxWeightInGrams;
-        log.atDebug()
-                .setMessage("Pricing rule evaluated")
+        log.atDebug().setMessage("Pricing rule evaluated")
                 .addKeyValue("event", "pricing.rule")
                 .addKeyValue("rule", "WeightLimitRule")
                 .addKeyValue("result", withinLimit ? "passed" : "rejected")
@@ -36,8 +35,7 @@ public class WeightLimitRule implements EligibilityRule {
         if (withinLimit) {
             return Optional.empty();
         }
-        return Optional.of(new Rejection(
-                RejectionCode.WEIGHT_LIMIT_EXCEEDED,
+        return Optional.of(new Rejection(RejectionCode.WEIGHT_LIMIT_EXCEEDED,
                 "The maximum supported parcel weight is " + maxWeightInGrams + " grams."));
     }
 }
