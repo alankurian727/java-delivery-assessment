@@ -246,11 +246,18 @@ Netherlands) applies. Items marked *proposal* are not implemented in this assess
 - Internal errors return a generic `500 INTERNAL_ERROR` without stack traces or internal details.
 - All test data and examples are fictional.
 
-## Assumptions and known limitations
+## Assumptions
 
-- **Orders exist only when eligible.** Rejected and Pricing-unavailable outcomes are reported in the POST response
-  (`orderStatus`), not stored as orders, so `GET` returns confirmed orders only.
-- **A rejection is final for its key.** A corrected or retried order uses a new `Idempotency-Key`.
+- The urban-area surcharge applies when the origin or the destination postal code is in 1000AA–1099ZZ, and it is
+  charged once when both are.
+- Prices are in whole euro cents, so an amount has at most two decimal places.
+- Only confirmed deliveries are stored as orders and can be retrieved with `GET`. A rejected request, or one made while
+  Pricing is unavailable, gets its status in the response to the `POST`, but is not stored as an order.
+- An `Idempotency-Key` can be any value of 1 to 128 printable ASCII characters without spaces. It is case-sensitive and
+  does not have to be a UUID.
+
+## Known limitations
+
 - **No authentication yet.** In production, both services would accept OAuth 2.0 JWT access tokens from an identity
   provider, checking scopes per endpoint, and Delivery Order would call Pricing with its own client-credentials
   token. Idempotency keys, global today, would then be scoped per client. See
