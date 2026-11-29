@@ -136,7 +136,7 @@ aggregator POM and the root Maven wrapper:
 `verify` also checks the formatting with Spotless (Palantir Java Format) and fails on unformatted code. Fix it with:
 
 ```sh
-./mvnw spotless:apply
+./mvnw -pl delivery-order-api,pricing-eligibility-api spotless:apply
 ```
 
 The root POM and wrapper provide a convenience build for local development.
