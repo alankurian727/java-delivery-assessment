@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /**
- * Turns every error into an RFC 9457 Problem Details response (ADR-004). Responses never echo
+ * Turns every error into an RFC 9457 Problem Details response (ADR-0004). Responses never echo
  * request values, stack traces or internal details.
  */
 @RestControllerAdvice

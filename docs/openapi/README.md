@@ -1,6 +1,6 @@
 # OpenAPI contracts
 
-Both contracts use OpenAPI 3.0.3. This folder is the single source of each contract; both services generate their code from these files at build time (see ADR-002).
+Both contracts use OpenAPI 3.0.3. This folder is the single source of each contract; both services generate their code from these files at build time (see ADR-0006).
 
 | Contract | Operations |
 | --- | --- |

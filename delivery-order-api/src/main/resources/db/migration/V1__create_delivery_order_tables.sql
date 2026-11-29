@@ -1,4 +1,4 @@
--- Confirmed delivery orders only (ADR-005): an order exists once Pricing has returned an eligible evaluation.
+-- Confirmed delivery orders only (ADR-0003): an order exists once Pricing has returned an eligible evaluation.
 CREATE TABLE delivery_order (
     id                     UUID          PRIMARY KEY,
     customer_reference     VARCHAR(128)  NOT NULL,
@@ -21,7 +21,7 @@ CREATE TABLE delivery_order (
     created_at             TIMESTAMPTZ   NOT NULL
 );
 
--- One row per Idempotency-Key (ADR-0010): bound to the request's fingerprint when the key is first received, then
+-- One row per Idempotency-Key (ADR-0001): bound to the request's fingerprint when the key is first received, then
 -- given its outcome once, when it is decided. Repeated requests get the same answer; a different request gets 409.
 -- The primary key allows one row per key across all instances.
 CREATE TABLE idempotency_record (

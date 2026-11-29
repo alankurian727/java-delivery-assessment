@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Binds each Idempotency-Key to the request it was first received with, records its outcome once,
- * and returns that outcome for repeated requests (ADR-0010). A bound key without an outcome does
+ * and returns that outcome for repeated requests (ADR-0001). A bound key without an outcome does
  * not block anything, so there is no in-progress state, lease or take-over. Recording the outcome
  * joins the caller's transaction when there is one.
  */

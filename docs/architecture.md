@@ -23,8 +23,8 @@ flowchart LR
 
 - **Delivery Order** owns orders and the database. It stores the confirmed price, so later tariff changes never alter
   historical orders, and GET never calls Pricing.
-- **Pricing & Eligibility** is stateless: eligibility rules and price rules are pluggable beans (ADR-003).
-- Requests run on virtual threads; no transaction or database connection is held while Pricing is called (ADR-007).
+- **Pricing & Eligibility** is stateless: eligibility rules and price rules are pluggable beans (ADR-0005).
+- Requests run on virtual threads; no transaction or database connection is held while Pricing is called (ADR-0002).
 
 ## Create an order: POST /api/v1/delivery-orders
 
@@ -102,7 +102,7 @@ flowchart TD
 | Concurrent requests with one key | all get the outcome of the first one recorded | one order, one record |
 | GET unknown order / invalid ID | 404 `ORDER_NOT_FOUND` / 400 | — |
 
-Errors use RFC 9457 Problem Details with a `code`, the `correlationId`, and `orderStatus` for 422 and 503 (ADR-004).
+Errors use RFC 9457 Problem Details with a `code`, the `correlationId`, and `orderStatus` for 422 and 503 (ADR-0004).
 
 ## Calling Pricing: timeouts, retry and circuit breaker
 
@@ -144,7 +144,7 @@ stateDiagram-v2
 
 ## Concurrent requests with the same key
 
-No locks are used in the application (ADR-0001, ADR-0010). The primary key on `idempotency_record.idempotency_key`
+No locks are used in the application (ADR-0001). The primary key on `idempotency_record.idempotency_key`
 binds each key to one request, and the conditional update `WHERE outcome IS NULL` lets exactly one request decide it:
 a second update of the same key waits for the first to commit, and PostgreSQL then re-checks the condition.
 
