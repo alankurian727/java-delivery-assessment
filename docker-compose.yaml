@@ -4,7 +4,7 @@ services:
     ports:
       - "127.0.0.1:5432:5432"
     environment:
-      POSTGRES_DB: docker compose ps postgres
+      POSTGRES_DB: delivery
       POSTGRES_USER: delivery
       POSTGRES_PASSWORD: ${DELIVERY_DB_PASSWORD:-delivery-dev}
     volumes:
