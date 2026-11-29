@@ -9,7 +9,6 @@
   2. The same request with the same key returns the existing result.
   3. The same key with different content returns a conflict.
   4. Concurrent requests with the same key never create more than one order.
-- It also asks to explain how database constraints and transactions prevent race conditions.
 - Several Delivery Order instances run at once, so checks in Java memory cannot be relied on.
 - Pricing is stateless and has no side effects: calling it twice for the same order changes nothing.
 - Pricing can be unavailable (503), and the client then retries. If the key were stored only together with its
