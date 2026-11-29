@@ -43,10 +43,9 @@ import org.springframework.test.context.DynamicPropertySource;
         classes = {PricingClient.class, PricingClientConfiguration.class},
         webEnvironment = SpringBootTest.WebEnvironment.NONE,
         properties = {
-            "delivery.pricing.circuit-breaker.sliding-window-size=4",
-            "delivery.pricing.circuit-breaker.minimum-number-of-calls=4",
-            "delivery.pricing.circuit-breaker.wait-duration-in-open-state=60s"
-        })
+                "delivery.pricing.circuit-breaker.sliding-window-size=4",
+                "delivery.pricing.circuit-breaker.minimum-number-of-calls=4",
+                "delivery.pricing.circuit-breaker.wait-duration-in-open-state=60s"})
 @EnableConfigurationProperties(PricingClientProperties.class)
 @ImportAutoConfiguration({JacksonAutoConfiguration.class, RestClientAutoConfiguration.class})
 class PricingClientIT {
@@ -54,9 +53,7 @@ class PricingClientIT {
     private static final String PATH = "/api/v1/pricing/evaluations";
 
     @RegisterExtension
-    static WireMockExtension pricing = WireMockExtension.newInstance()
-            .options(wireMockConfig().dynamicPort())
-            .build();
+    static WireMockExtension pricing = WireMockExtension.newInstance().options(wireMockConfig().dynamicPort()).build();
 
     @DynamicPropertySource
     static void pricingUrl(DynamicPropertyRegistry registry) {
@@ -127,8 +124,7 @@ class PricingClientIT {
 
     @Test
     void treatsASlowResponseAsATimeoutWithoutRetrying() {
-        pricing.stubFor(
-                post(PATH).willReturn(okJson(eligible(requestId, "8.95")).withFixedDelay(2500)));
+        pricing.stubFor(post(PATH).willReturn(okJson(eligible(requestId, "8.95")).withFixedDelay(2500)));
 
         assertUnavailable("timeout");
         pricing.verify(1, postRequestedFor(urlEqualTo(PATH)));
@@ -152,8 +148,7 @@ class PricingClientIT {
     void acceptsAnyWholeCentTotalIncludingTrailingZeros() {
         pricing.stubFor(post(PATH).willReturn(okJson(eligible(requestId, "8.950"))));
 
-        assertThat(pricingClient.evaluate(requestId, orderRequest()).price().amount())
-                .isEqualTo("8.95");
+        assertThat(pricingClient.evaluate(requestId, orderRequest()).price().amount()).isEqualTo("8.95");
     }
 
     @Test
@@ -163,8 +158,7 @@ class PricingClientIT {
                 {"requestId":"%s","eligible":false,"rejectionCode":"%s",
                  "message":"No","evaluatedAt":"2026-11-25T08:30:00Z"}""".formatted(requestId, newCode))));
 
-        assertThat(pricingClient.evaluate(requestId, orderRequest()).rejectionCode())
-                .isEqualTo(newCode);
+        assertThat(pricingClient.evaluate(requestId, orderRequest()).rejectionCode()).isEqualTo(newCode);
     }
 
     @Test
@@ -209,8 +203,7 @@ class PricingClientIT {
     private void assertUnavailable(String reason) {
         assertThatThrownBy(() -> pricingClient.evaluate(requestId, orderRequest()))
                 .isInstanceOf(PricingUnavailableException.class)
-                .extracting("reason")
-                .isEqualTo(reason);
+                .extracting("reason").isEqualTo(reason);
     }
 
     private static String eligible(UUID requestId, String amount) {

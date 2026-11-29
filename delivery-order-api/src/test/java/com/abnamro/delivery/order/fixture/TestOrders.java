@@ -8,15 +8,14 @@ import com.abnamro.delivery.order.domain.PostalCode;
 /** Fictional test data only: no real names or addresses. */
 public final class TestOrders {
 
-    private TestOrders() {}
+    private TestOrders() {
+    }
 
     public static OrderRequest orderRequest(String recipientCountry) {
-        return new OrderRequest(
-                "CUSTOMER-TEST-001",
+        return new OrderRequest("CUSTOMER-TEST-001",
                 new Party("Test Sender", PostalCode.of("1012AB"), "NL"),
                 new Party("Test Recipient", PostalCode.of("5611EM"), recipientCountry),
-                2750,
-                DeliveryType.NEXT_DAY);
+                2750, DeliveryType.NEXT_DAY);
     }
 
     public static OrderRequest orderRequest() {

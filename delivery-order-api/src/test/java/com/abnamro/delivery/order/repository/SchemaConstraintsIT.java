@@ -29,8 +29,7 @@ class SchemaConstraintsIT extends IntegrationTest {
     void refusesASecondOutcomeForTheSameKey() {
         jdbc.update(INSERT_RECORD, "key-1", "REJECTED", "WEIGHT_LIMIT_EXCEEDED", null);
 
-        assertRefused(
-                () -> jdbc.update(INSERT_RECORD, "key-1", "REJECTED", "WEIGHT_LIMIT_EXCEEDED", null),
+        assertRefused(() -> jdbc.update(INSERT_RECORD, "key-1", "REJECTED", "WEIGHT_LIMIT_EXCEEDED", null),
                 "idempotency_record_pkey");
     }
 
@@ -50,8 +49,7 @@ class SchemaConstraintsIT extends IntegrationTest {
         jdbc.update(INSERT_ORDER, orderId, 2750, new BigDecimal("8.95"));
 
         assertRefused(() -> jdbc.update(INSERT_RECORD, "key-1", null, null, orderId), "undecided_has_no_result");
-        assertRefused(
-                () -> jdbc.update(INSERT_RECORD, "key-2", null, "WEIGHT_LIMIT_EXCEEDED", null),
+        assertRefused(() -> jdbc.update(INSERT_RECORD, "key-2", null, "WEIGHT_LIMIT_EXCEEDED", null),
                 "undecided_has_no_result");
     }
 
@@ -64,8 +62,7 @@ class SchemaConstraintsIT extends IntegrationTest {
 
     @Test
     void refusesARecordForAnOrderThatDoesNotExist() {
-        assertRefused(
-                () -> jdbc.update(INSERT_RECORD, "key-1", "CONFIRMED", null, UUID.randomUUID()),
+        assertRefused(() -> jdbc.update(INSERT_RECORD, "key-1", "CONFIRMED", null, UUID.randomUUID()),
                 "idempotency_record_order_id_fkey");
     }
 
@@ -74,9 +71,7 @@ class SchemaConstraintsIT extends IntegrationTest {
         assertThatThrownBy(() -> jdbc.update(INSERT_ORDER, UUID.randomUUID(), 0, new BigDecimal("8.95")))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("positive_weight")
-                .satisfies(error -> assertThat(error)
-                        .rootCause()
-                        .message()
+                .satisfies(error -> assertThat(error).rootCause().message()
                         .doesNotContain("Test Sender", "Test Recipient", "1012AB", "Failing row"));
     }
 
@@ -84,10 +79,9 @@ class SchemaConstraintsIT extends IntegrationTest {
     void refusesInvalidOrderValues() {
         assertRefused(() -> jdbc.update(INSERT_ORDER, UUID.randomUUID(), 0, 8.95), "positive_weight");
         assertRefused(() -> jdbc.update(INSERT_ORDER, UUID.randomUUID(), 2750, -1), "whole_cents_price");
-        assertRefused(
-                () -> jdbc.update(INSERT_ORDER, UUID.randomUUID(), 2750, new BigDecimal("8.951")), "whole_cents_price");
-        assertRefused(
-                () -> jdbc.update(INSERT_ORDER.replace("?, 'EUR'", "'Infinity', 'EUR'"), UUID.randomUUID(), 2750),
+        assertRefused(() -> jdbc.update(INSERT_ORDER, UUID.randomUUID(), 2750, new BigDecimal("8.951")),
+                "whole_cents_price");
+        assertRefused(() -> jdbc.update(INSERT_ORDER.replace("?, 'EUR'", "'Infinity', 'EUR'"), UUID.randomUUID(), 2750),
                 "whole_cents_price");
     }
 

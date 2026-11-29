@@ -19,16 +19,14 @@ class WeightLimitRuleTest {
     @ParameterizedTest
     @ValueSource(longs = {1, 2000, 19999, 20000})
     void acceptsWeightsUpToTheLimit(long weight) {
-        assertThat(rule.check(shipment("5611EM", "3011AB", weight, DeliveryType.STANDARD)))
-                .isEmpty();
+        assertThat(rule.check(shipment("5611EM", "3011AB", weight, DeliveryType.STANDARD))).isEmpty();
     }
 
     @Test
     void rejectsWeightAboveTheLimit() {
         Optional<Rejection> rejection = rule.check(shipment("5611EM", "3011AB", 20001, DeliveryType.STANDARD));
 
-        assertThat(rejection)
-                .contains(new Rejection(
-                        RejectionCode.WEIGHT_LIMIT_EXCEEDED, "The maximum supported parcel weight is 20000 grams."));
+        assertThat(rejection).contains(new Rejection(RejectionCode.WEIGHT_LIMIT_EXCEEDED,
+                "The maximum supported parcel weight is 20000 grams."));
     }
 }

@@ -23,8 +23,9 @@ public class DeliveryOrderController implements DeliveryOrdersApi {
     }
 
     @Override
-    public ResponseEntity<ConfirmedOrder> createDeliveryOrder(
-            String idempotencyKey, CreateDeliveryOrderRequest createDeliveryOrderRequest, String xCorrelationID) {
+    public ResponseEntity<ConfirmedOrder> createDeliveryOrder(String idempotencyKey,
+                                                              CreateDeliveryOrderRequest createDeliveryOrderRequest,
+                                                              String xCorrelationID) {
         OrderRequest orderRequest = mapper.toOrderRequest(createDeliveryOrderRequest);
         DeliveryOrder order = deliveryOrderService.createOrder(idempotencyKey, orderRequest);
         return ResponseEntity.created(URI.create("/api/v1/delivery-orders/" + order.id()))

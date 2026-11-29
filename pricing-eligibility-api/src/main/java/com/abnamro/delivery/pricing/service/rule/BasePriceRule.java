@@ -33,8 +33,7 @@ public class BasePriceRule implements PriceComponentRule {
             throw new IllegalStateException("No base price configured for " + shipment.deliveryType());
         }
         Money basePrice = new Money(configuredPrice);
-        log.atDebug()
-                .setMessage("Pricing rule evaluated")
+        log.atDebug().setMessage("Pricing rule evaluated")
                 .addKeyValue("event", "pricing.rule")
                 .addKeyValue("rule", "BasePriceRule")
                 .addKeyValue("result", "applied")

@@ -20,8 +20,7 @@ class WeightSurchargeRuleTest {
     @ParameterizedTest
     @ValueSource(longs = {1, 2000})
     void addsNoComponentUpTo2000Grams(long weight) {
-        assertThat(rule.calculate(shipment("5611EM", "3011AB", weight, DeliveryType.STANDARD)))
-                .isEmpty();
+        assertThat(rule.calculate(shipment("5611EM", "3011AB", weight, DeliveryType.STANDARD))).isEmpty();
     }
 
     @ParameterizedTest

@@ -87,9 +87,7 @@ class DeliveryOrderApiIT extends IntegrationTest {
     @Test
     void returnsTheSameOrderForAnEquivalentRequestWithoutCallingPricingAgain() throws Exception {
         pricingAnswers(eligible("8.95"));
-        String first = json(create("key-1", requestJson("1012AB", 2750, "NL")))
-                .get("orderId")
-                .asText();
+        String first = json(create("key-1", requestJson("1012AB", 2750, "NL"))).get("orderId").asText();
 
         ResponseEntity<String> repeated = create("key-1", requestJson("1012 ab", 2750, "NL"));
 
@@ -159,9 +157,7 @@ class DeliveryOrderApiIT extends IntegrationTest {
     @Test
     void keepsTheKeyBoundToTheOriginalRequestWhenPricingWasUnavailable() throws Exception {
         pricingAnswers(aResponse().withStatus(503));
-        assertProblem(
-                create("key-1", requestJson("1012AB", 2000, "NL")),
-                HttpStatus.SERVICE_UNAVAILABLE,
+        assertProblem(create("key-1", requestJson("1012AB", 2000, "NL")), HttpStatus.SERVICE_UNAVAILABLE,
                 "PRICING_UNAVAILABLE");
 
         PRICING.resetAll();
@@ -169,8 +165,7 @@ class DeliveryOrderApiIT extends IntegrationTest {
 
         // A different parcel cannot reuse the key; the original request can still be retried.
         assertProblem(create("key-1", requestJson("1012AB", 10000, "NL")), HttpStatus.CONFLICT, "IDEMPOTENCY_CONFLICT");
-        assertThat(create("key-1", requestJson("1012AB", 2000, "NL")).getStatusCode())
-                .isEqualTo(HttpStatus.CREATED);
+        assertThat(create("key-1", requestJson("1012AB", 2000, "NL")).getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(count("delivery_order")).isEqualTo(1);
     }
 
@@ -193,13 +188,12 @@ class DeliveryOrderApiIT extends IntegrationTest {
 
         List<ResponseEntity<String>> responses;
         try (ExecutorService executor = Executors.newFixedThreadPool(10)) {
-            List<Future<ResponseEntity<String>>> futures = executor.invokeAll(
-                    IntStream.range(0, 10).mapToObj(i -> request).toList());
+            List<Future<ResponseEntity<String>>> futures =
+                    executor.invokeAll(IntStream.range(0, 10).mapToObj(i -> request).toList());
             responses = futures.stream().map(DeliveryOrderApiIT::resultOf).toList();
         }
 
-        assertThat(responses)
-                .allSatisfy(response -> assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED));
+        assertThat(responses).allSatisfy(response -> assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED));
         assertThat(responses.stream().map(this::orderIdOf).distinct()).hasSize(1);
         assertThat(count("delivery_order")).isEqualTo(1);
         assertThat(count("idempotency_record")).isEqualTo(1);
@@ -215,17 +209,11 @@ class DeliveryOrderApiIT extends IntegrationTest {
 
         List<ResponseEntity<String>> responses;
         try (ExecutorService executor = Executors.newFixedThreadPool(10)) {
-            responses = executor.invokeAll(requests).stream()
-                    .map(DeliveryOrderApiIT::resultOf)
-                    .toList();
+            responses = executor.invokeAll(requests).stream().map(DeliveryOrderApiIT::resultOf).toList();
         }
 
-        assertThat(responses)
-                .filteredOn(response -> response.getStatusCode() == HttpStatus.CREATED)
-                .hasSize(1);
-        assertThat(responses)
-                .filteredOn(response -> response.getStatusCode() == HttpStatus.CONFLICT)
-                .hasSize(9);
+        assertThat(responses).filteredOn(response -> response.getStatusCode() == HttpStatus.CREATED).hasSize(1);
+        assertThat(responses).filteredOn(response -> response.getStatusCode() == HttpStatus.CONFLICT).hasSize(9);
         // The conflicts are found when binding the key, before Pricing is called: only the first request reaches it.
         PRICING.verify(1, postRequestedFor(urlEqualTo(PRICING_PATH)));
         assertThat(count("delivery_order")).isEqualTo(1);
@@ -251,14 +239,9 @@ class DeliveryOrderApiIT extends IntegrationTest {
                 restTemplate.postForEntity(ORDERS, new HttpEntity<>(requestJson(), headers), String.class);
 
         assertProblem(invalidKey, HttpStatus.BAD_REQUEST, "VALIDATION_FAILED");
-        assertThat(json(invalidKey).get("violations").get(0).get("field").asText())
-                .isEqualTo("Idempotency-Key");
+        assertThat(json(invalidKey).get("violations").get(0).get("field").asText()).isEqualTo("Idempotency-Key");
         assertProblem(invalidCorrelationId, HttpStatus.BAD_REQUEST, "VALIDATION_FAILED");
-        assertThat(json(invalidCorrelationId)
-                        .get("violations")
-                        .get(0)
-                        .get("field")
-                        .asText())
+        assertThat(json(invalidCorrelationId).get("violations").get(0).get("field").asText())
                 .isEqualTo("X-Correlation-ID");
         PRICING.verify(0, postRequestedFor(urlEqualTo(PRICING_PATH)));
     }
@@ -270,8 +253,8 @@ class DeliveryOrderApiIT extends IntegrationTest {
 
     @Test
     void keepsSpringsStatusAndHeadersForAnUnsupportedMethod() throws Exception {
-        ResponseEntity<String> response = restTemplate.exchange(
-                ORDERS, HttpMethod.PUT, new HttpEntity<>(requestJson(), jsonHeaders()), String.class);
+        ResponseEntity<String> response = restTemplate.exchange(ORDERS, HttpMethod.PUT,
+                new HttpEntity<>(requestJson(), jsonHeaders()), String.class);
 
         assertProblem(response, HttpStatus.METHOD_NOT_ALLOWED, "REQUEST_NOT_SUPPORTED");
         assertThat(response.getHeaders().getAllow()).contains(HttpMethod.POST);
@@ -279,14 +262,10 @@ class DeliveryOrderApiIT extends IntegrationTest {
 
     @Test
     void returns404ForAnUnknownOrderAnd400ForAnInvalidId() throws Exception {
-        assertProblem(
-                restTemplate.getForEntity(ORDERS + "/9f3c2b1e-0000-4000-8000-000000000000", String.class),
-                HttpStatus.NOT_FOUND,
-                "ORDER_NOT_FOUND");
-        assertProblem(
-                restTemplate.getForEntity(ORDERS + "/not-a-uuid", String.class),
-                HttpStatus.BAD_REQUEST,
-                "VALIDATION_FAILED");
+        assertProblem(restTemplate.getForEntity(ORDERS + "/9f3c2b1e-0000-4000-8000-000000000000", String.class),
+                HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND");
+        assertProblem(restTemplate.getForEntity(ORDERS + "/not-a-uuid", String.class),
+                HttpStatus.BAD_REQUEST, "VALIDATION_FAILED");
     }
 
     private static HttpHeaders jsonHeaders() {

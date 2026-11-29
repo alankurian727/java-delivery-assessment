@@ -20,19 +20,13 @@ public class TariffLoadedLogger {
 
     @EventListener(ApplicationReadyEvent.class)
     public void logTariff() {
-        log.atInfo()
-                .setMessage("Tariff loaded")
+        log.atInfo().setMessage("Tariff loaded")
                 .addKeyValue("event", "pricing.tariff_loaded")
                 .addKeyValue("basePrices", tariff.basePrices())
                 .addKeyValue("maxWeightInGrams", tariff.maxWeightInGrams())
-                .addKeyValue(
-                        "weightBands",
-                        tariff.weightBands().stream()
-                                .map(band -> band.upToGrams() + "g:" + band.surcharge())
-                                .toList())
-                .addKeyValue(
-                        "urbanArea",
-                        tariff.urbanArea().from() + "-" + tariff.urbanArea().to())
+                .addKeyValue("weightBands", tariff.weightBands().stream()
+                        .map(band -> band.upToGrams() + "g:" + band.surcharge()).toList())
+                .addKeyValue("urbanArea", tariff.urbanArea().from() + "-" + tariff.urbanArea().to())
                 .addKeyValue("urbanSurcharge", tariff.urbanArea().surcharge())
                 .log();
     }

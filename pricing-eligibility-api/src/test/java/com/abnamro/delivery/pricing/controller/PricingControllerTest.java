@@ -54,7 +54,8 @@ class PricingControllerTest {
 
     @Test
     void returnsBadRequestForAnInvalidPostalCode() throws Exception {
-        when(pricingEvaluationService.evaluateShipment(any())).thenThrow(new InvalidPostalCodeException());
+        when(pricingEvaluationService.evaluateShipment(any()))
+                .thenThrow(new InvalidPostalCodeException());
 
         mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(VALID_REQUEST))
                 .andExpect(status().isBadRequest())

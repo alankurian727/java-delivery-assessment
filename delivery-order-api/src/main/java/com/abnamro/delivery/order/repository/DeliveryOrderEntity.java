@@ -69,8 +69,8 @@ public class DeliveryOrderEntity {
     }
 
     /** A confirmed order: the normalised request and the price Pricing confirmed for it. */
-    public static DeliveryOrderEntity confirmed(
-            UUID id, OrderRequest request, Money price, UUID pricingRequestId, Instant createdAt) {
+    public static DeliveryOrderEntity confirmed(UUID id, OrderRequest request, Money price, UUID pricingRequestId,
+                                                Instant createdAt) {
         DeliveryOrderEntity order = new DeliveryOrderEntity();
         order.id = id;
         order.customerReference = request.customerReference();

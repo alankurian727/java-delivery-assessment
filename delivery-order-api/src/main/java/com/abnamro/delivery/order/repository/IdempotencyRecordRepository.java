@@ -31,9 +31,6 @@ public interface IdempotencyRecordRepository extends JpaRepository<IdempotencyRe
                SET outcome = :outcome, rejection_code = :rejectionCode, order_id = :orderId
              WHERE idempotency_key = :key AND outcome IS NULL
             """, nativeQuery = true)
-    int recordOutcome(
-            @Param("key") String key,
-            @Param("outcome") String outcome,
-            @Param("rejectionCode") String rejectionCode,
-            @Param("orderId") UUID orderId);
+    int recordOutcome(@Param("key") String key, @Param("outcome") String outcome,
+                      @Param("rejectionCode") String rejectionCode, @Param("orderId") UUID orderId);
 }
