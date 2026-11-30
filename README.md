@@ -111,7 +111,9 @@ tests (`*IT`), and writes a coverage report to `target/site/jacoco/index.html`.
   (timeouts, retry, circuit breaker, invalid responses), the full API against PostgreSQL and WireMock (including 10
   concurrent requests with one key), and the database constraints.
 
-Delivery Order's database tests start PostgreSQL with Testcontainers, so **Docker must be running**.
+Delivery Order's database tests start PostgreSQL with Testcontainers, so **Docker must be running**. With Colima or
+another Docker runtime that does not use `/var/run/docker.sock`, set `DOCKER_HOST` as described in the
+[Testcontainers documentation](https://java.testcontainers.org/supported_docker_environment/).
 
 ## Example requests
 
